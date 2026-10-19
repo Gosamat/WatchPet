@@ -22,7 +22,8 @@
           "accuracy": 90,
           "attributeBoost": "combat"
         }
-      ]
+      ],
+      "affinity": "combat"
     },
     {
       "id": "baby_sprout",
@@ -46,7 +47,8 @@
           "accuracy": 95,
           "attributeBoost": "cuteness"
         }
-      ]
+      ],
+      "affinity": "cuteness"
     },
     {
       "id": "baby_spark",
@@ -70,7 +72,8 @@
           "accuracy": 92,
           "attributeBoost": "combat"
         }
-      ]
+      ],
+      "affinity": "athleticism"
     },
     {
       "id": "baby_shadow",
@@ -94,7 +97,8 @@
           "accuracy": 100,
           "attributeBoost": "wisdom"
         }
-      ]
+      ],
+      "affinity": "wisdom"
     },
     {
       "id": "child_dragon",
@@ -125,7 +129,8 @@
           "accuracy": 85,
           "attributeBoost": "combat"
         }
-      ]
+      ],
+      "affinity": "combat"
     },
     {
       "id": "child_flora",
@@ -156,7 +161,8 @@
           "accuracy": 95,
           "attributeBoost": "cuteness"
         }
-      ]
+      ],
+      "affinity": "cuteness"
     },
     {
       "id": "child_circuit",
@@ -187,7 +193,8 @@
           "accuracy": 90,
           "attributeBoost": "athleticism"
         }
-      ]
+      ],
+      "affinity": "athleticism"
     },
     {
       "id": "child_phantom",
@@ -218,7 +225,8 @@
           "accuracy": 88,
           "attributeBoost": "wisdom"
         }
-      ]
+      ],
+      "affinity": "wisdom"
     },
     {
       "id": "adult_inferno",
@@ -256,7 +264,8 @@
           "accuracy": 90,
           "attributeBoost": "athleticism"
         }
-      ]
+      ],
+      "affinity": "combat"
     },
     {
       "id": "adult_gaia",
@@ -294,7 +303,8 @@
           "accuracy": 100,
           "attributeBoost": "cuteness"
         }
-      ]
+      ],
+      "affinity": "cuteness"
     },
     {
       "id": "adult_voltron",
@@ -332,7 +342,8 @@
           "accuracy": 95,
           "attributeBoost": "combat"
         }
-      ]
+      ],
+      "affinity": "athleticism"
     },
     {
       "id": "adult_eclipse",
@@ -370,7 +381,364 @@
           "accuracy": 100,
           "attributeBoost": "wisdom"
         }
-      ]
+      ],
+      "affinity": "wisdom"
+    },
+    {
+      "id": "slimeko",
+      "name": "Slimeko",
+      "stage": 3,
+      "spritePrefix": "slimeko",
+      "frameCount": 2,
+      "description": "A bouncy puddle with big opinions.",
+      "moves": [
+        {
+          "id": "charm",
+          "name": "Charm",
+          "basePower": 9,
+          "accuracy": 100,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "tackle",
+          "name": "Tackle",
+          "basePower": 10,
+          "accuracy": 95,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "cuteness",
+      "color": "#5EE08A",
+      "hp": 38,
+      "power": 15,
+      "tier": 1,
+      "boss": false
+    },
+    {
+      "id": "gloomling",
+      "name": "Gloomling",
+      "stage": 3,
+      "spritePrefix": "gloomling",
+      "frameCount": 2,
+      "description": "Lurks in corners. Mostly harmless. Mostly.",
+      "moves": [
+        {
+          "id": "insight",
+          "name": "Insight",
+          "basePower": 9,
+          "accuracy": 100,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "tackle",
+          "name": "Tackle",
+          "basePower": 10,
+          "accuracy": 95,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "wisdom",
+      "color": "#3F3A5C",
+      "hp": 36,
+      "power": 16,
+      "tier": 1,
+      "boss": false
+    },
+    {
+      "id": "zapbat",
+      "name": "Zapbat",
+      "stage": 3,
+      "spritePrefix": "zapbat",
+      "frameCount": 2,
+      "description": "Flaps in circles and zaps whatever it touches.",
+      "moves": [
+        {
+          "id": "zip_dash",
+          "name": "Zip Dash",
+          "basePower": 9,
+          "accuracy": 100,
+          "attributeBoost": "athleticism"
+        },
+        {
+          "id": "tackle",
+          "name": "Tackle",
+          "basePower": 10,
+          "accuracy": 95,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "athleticism",
+      "color": "#6C6CFF",
+      "hp": 34,
+      "power": 17,
+      "tier": 1,
+      "boss": false
+    },
+    {
+      "id": "mossback",
+      "name": "Mossback",
+      "stage": 3,
+      "spritePrefix": "mossback",
+      "frameCount": 2,
+      "description": "Slow, stubborn and carrying a whole forest.",
+      "moves": [
+        {
+          "id": "insight",
+          "name": "Insight",
+          "basePower": 9,
+          "accuracy": 100,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "psybeam",
+          "name": "Psybeam",
+          "basePower": 17,
+          "accuracy": 92,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "tackle",
+          "name": "Tackle",
+          "basePower": 10,
+          "accuracy": 95,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "wisdom",
+      "color": "#5FA85F",
+      "hp": 66,
+      "power": 28,
+      "tier": 2,
+      "boss": false
+    },
+    {
+      "id": "rattlebone",
+      "name": "Rattlebone",
+      "stage": 3,
+      "spritePrefix": "rattlebone",
+      "frameCount": 2,
+      "description": "Rattles when it's angry. Always angry.",
+      "moves": [
+        {
+          "id": "scratch",
+          "name": "Scratch",
+          "basePower": 9,
+          "accuracy": 100,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "bite",
+          "name": "Bite",
+          "basePower": 17,
+          "accuracy": 90,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "tackle",
+          "name": "Tackle",
+          "basePower": 10,
+          "accuracy": 95,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "combat",
+      "color": "#EDEBE0",
+      "hp": 60,
+      "power": 30,
+      "tier": 2,
+      "boss": false
+    },
+    {
+      "id": "fungoro",
+      "name": "Fungoro",
+      "stage": 3,
+      "spritePrefix": "fungoro",
+      "frameCount": 2,
+      "description": "Releases sleepy spores. Do not sniff.",
+      "moves": [
+        {
+          "id": "charm",
+          "name": "Charm",
+          "basePower": 9,
+          "accuracy": 100,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "cute_eyes",
+          "name": "Cute Eyes",
+          "basePower": 16,
+          "accuracy": 95,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "tackle",
+          "name": "Tackle",
+          "basePower": 10,
+          "accuracy": 95,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "cuteness",
+      "color": "#F2E6C9",
+      "hp": 64,
+      "power": 27,
+      "tier": 2,
+      "boss": false
+    },
+    {
+      "id": "cragpup",
+      "name": "Cragpup",
+      "stage": 3,
+      "spritePrefix": "cragpup",
+      "frameCount": 2,
+      "description": "A stony pup. Bites like a landslide.",
+      "moves": [
+        {
+          "id": "zip_dash",
+          "name": "Zip Dash",
+          "basePower": 9,
+          "accuracy": 100,
+          "attributeBoost": "athleticism"
+        },
+        {
+          "id": "sprint",
+          "name": "Sprint",
+          "basePower": 16,
+          "accuracy": 92,
+          "attributeBoost": "athleticism"
+        },
+        {
+          "id": "tackle",
+          "name": "Tackle",
+          "basePower": 10,
+          "accuracy": 95,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "athleticism",
+      "color": "#9A9AA8",
+      "hp": 70,
+      "power": 31,
+      "tier": 2,
+      "boss": false
+    },
+    {
+      "id": "wispurr",
+      "name": "Wispurr",
+      "stage": 3,
+      "spritePrefix": "wispurr",
+      "frameCount": 2,
+      "description": "A ghost cat from nowhere. Purrs through walls.",
+      "moves": [
+        {
+          "id": "cute_eyes",
+          "name": "Cute Eyes",
+          "basePower": 16,
+          "accuracy": 95,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "fluff_slam",
+          "name": "Fluff Slam",
+          "basePower": 26,
+          "accuracy": 88,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "charm",
+          "name": "Charm",
+          "basePower": 9,
+          "accuracy": 100,
+          "attributeBoost": "cuteness"
+        }
+      ],
+      "affinity": "cuteness",
+      "color": "#B8F0FF",
+      "hp": 100,
+      "power": 42,
+      "tier": 3,
+      "boss": false
+    },
+    {
+      "id": "magmaw",
+      "name": "Magmaw",
+      "stage": 3,
+      "spritePrefix": "magmaw",
+      "frameCount": 2,
+      "description": "A walking volcano. Boss of the caves.",
+      "moves": [
+        {
+          "id": "bite",
+          "name": "Bite",
+          "basePower": 17,
+          "accuracy": 90,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "blazing",
+          "name": "Blazing Fist",
+          "basePower": 28,
+          "accuracy": 84,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "scratch",
+          "name": "Scratch",
+          "basePower": 9,
+          "accuracy": 100,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "combat",
+      "color": "#D9381E",
+      "hp": 130,
+      "power": 48,
+      "tier": 3,
+      "boss": true
+    },
+    {
+      "id": "voidwyrm",
+      "name": "Voidwyrm",
+      "stage": 3,
+      "spritePrefix": "voidwyrm",
+      "frameCount": 2,
+      "description": "Something old woke up. It is hungry.",
+      "moves": [
+        {
+          "id": "psybeam",
+          "name": "Psybeam",
+          "basePower": 17,
+          "accuracy": 92,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "mind_blast",
+          "name": "Mind Blast",
+          "basePower": 27,
+          "accuracy": 86,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "cosmic",
+          "name": "Cosmic Ray",
+          "basePower": 37,
+          "accuracy": 78,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "insight",
+          "name": "Insight",
+          "basePower": 9,
+          "accuracy": 100,
+          "attributeBoost": "wisdom"
+        }
+      ],
+      "affinity": "wisdom",
+      "color": "#1B1033",
+      "hp": 170,
+      "power": 60,
+      "tier": 4,
+      "boss": true
     }
   ],
   "paths": [

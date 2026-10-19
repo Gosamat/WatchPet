@@ -359,8 +359,8 @@ private struct CompendiumDetailView: View {
                     .font(.system(size: 13, weight: .black, design: .rounded))
                     .foregroundStyle(.white)
 
-                let stages = ["Baby", "Child", "Adult"]
-                Text(stages[min(species.stage, 2)])
+                let stages = ["Baby", "Child", "Adult", "Wild"]
+                Text(stages[min(max(species.stage, 0), 3)])
                     .font(.system(size: 8, weight: .bold, design: .monospaced))
                     .foregroundStyle(Color(red: 0.61, green: 0.35, blue: 0.95))
                     .padding(.horizontal, 6).padding(.vertical, 2)
