@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 
 // MARK: - PersistenceManager
 // Saves and loads VirtualPet state using UserDefaults.
@@ -15,6 +16,8 @@ final class PersistenceManager {
         UserDefaults(suiteName: appGroupID) ?? .standard
     }
 
+    private var lastWidgetReload = Date.distantPast
+
     private init() {}
 
     // MARK: Save
@@ -25,6 +28,14 @@ final class PersistenceManager {
         } catch {
             print("[PersistenceManager] Save failed: \(error)")
         }
+        reloadWidgetsIfNeeded()
+    }
+
+    /// Complication budget is limited, so reload at most once a minute.
+    private func reloadWidgetsIfNeeded() {
+        guard Date().timeIntervalSince(lastWidgetReload) > 60 else { return }
+        lastWidgetReload = Date()
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     // MARK: Load

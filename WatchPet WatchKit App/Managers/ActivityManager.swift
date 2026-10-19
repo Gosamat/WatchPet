@@ -1,0 +1,129 @@
+import Foundation
+import HealthKit
+
+// MARK: - HealthTypes
+// One authorization request for everything the app reads and writes, so the user sees a single prompt.
+enum HealthTypes {
+    static var read: Set<HKObjectType> {
+        var set: Set<HKObjectType> = [HKObjectType.workoutType(), HKObjectType.activitySummaryType()]
+        let quantities: [HKQuantityTypeIdentifier] = [
+            .stepCount, .activeEnergyBurned, .heartRate, .distanceWalkingRunning, .flightsClimbed
+        ]
+        for id in quantities {
+            if let t = HKObjectType.quantityType(forIdentifier: id) { set.insert(t) }
+        }
+        if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { set.insert(sleep) }
+        if let dob = HKObjectType.characteristicType(forIdentifier: .dateOfBirth) { set.insert(dob) }
+        return set
+    }
+
+    static var share: Set<HKSampleType> {
+        var set: Set<HKSampleType> = [HKObjectType.workoutType()]
+        let quantities: [HKQuantityTypeIdentifier] = [.activeEnergyBurned, .distanceWalkingRunning]
+        for id in quantities {
+            if let t = HKObjectType.quantityType(forIdentifier: id) { set.insert(t) }
+        }
+        return set
+    }
+}
+
+// MARK: - ActivityManager
+// Reads the Apple Watch activity rings and last night's sleep so the pet can react to how you live.
+@MainActor
+final class ActivityManager: ObservableObject {
+
+    static let shared = ActivityManager()
+
+    struct Rings: Equatable {
+        var move = 0.0,     moveGoal = 0.0
+        var exercise = 0.0, exerciseGoal = 0.0
+        var stand = 0.0,    standGoal = 0.0
+
+        var moveFraction:     Double { moveGoal > 0 ? move / moveGoal : 0 }
+        var exerciseFraction: Double { exerciseGoal > 0 ? exercise / exerciseGoal : 0 }
+        var standFraction:    Double { standGoal > 0 ? stand / standGoal : 0 }
+    }
+
+    @Published private(set) var rings = Rings()
+    @Published private(set) var sleepHours: Double? = nil
+
+    private let store = HKHealthStore()
+    private var authorized = false
+
+    private init() {}
+
+    var available: Bool { HKHealthStore.isHealthDataAvailable() }
+
+    func requestAuthorization() async {
+        guard available, !authorized else { return }
+        authorized = true
+        do {
+            try await store.requestAuthorization(toShare: HealthTypes.share, read: HealthTypes.read)
+        } catch {
+            print("[ActivityManager] Auth error: \(error)")
+        }
+    }
+
+    func refresh() async {
+        guard available else { return }
+        await requestAuthorization()
+        rings = await fetchRings()
+        sleepHours = await fetchSleepHours()
+    }
+
+    // MARK: Rings
+    private func fetchRings() async -> Rings {
+        var comps = Calendar.current.dateComponents([.year, .month, .day], from: Date())
+        comps.calendar = Calendar.current
+        let predicate = HKQuery.predicateForActivitySummary(with: comps)
+
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Rings, Never>) in
+            let query = HKActivitySummaryQuery(predicate: predicate) { _, summaries, _ in
+                guard let s = summaries?.first else {
+                    continuation.resume(returning: Rings())
+                    return
+                }
+                let r = Rings(
+                    move:         s.activeEnergyBurned.doubleValue(for: .kilocalorie()),
+                    moveGoal:     s.activeEnergyBurnedGoal.doubleValue(for: .kilocalorie()),
+                    exercise:     s.appleExerciseTime.doubleValue(for: .minute()),
+                    exerciseGoal: s.appleExerciseTimeGoal.doubleValue(for: .minute()),
+                    stand:        s.appleStandHours.doubleValue(for: .count()),
+                    standGoal:    s.appleStandHoursGoal.doubleValue(for: .count())
+                )
+                continuation.resume(returning: r)
+            }
+            store.execute(query)
+        }
+    }
+
+    // MARK: Sleep
+    /// Hours asleep since 6pm yesterday, nil when the watch recorded none.
+    private func fetchSleepHours() async -> Double? {
+        guard let type = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) else { return nil }
+        let cal = Calendar.current
+        let startOfToday = cal.startOfDay(for: Date())
+        guard let from = cal.date(byAdding: .hour, value: -6, to: startOfToday) else { return nil }
+        let predicate = HKQuery.predicateForSamples(withStart: from, end: Date())
+        let asleep = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map { $0.rawValue })
+
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Double?, Never>) in
+            let query = HKSampleQuery(sampleType: type, predicate: predicate,
+                                      limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                let seconds = (samples as? [HKCategorySample] ?? [])
+                    .filter { asleep.contains($0.value) }
+                    .reduce(0.0) { $0 + $1.endDate.timeIntervalSince($1.startDate) }
+                continuation.resume(returning: seconds > 0 ? seconds / 3600 : nil)
+            }
+            store.execute(query)
+        }
+    }
+
+    /// Estimated max heart rate from the wearer's age, 190 when unknown.
+    func maxHeartRate() -> Double {
+        guard let comps = try? store.dateOfBirthComponents(),
+              let birth = Calendar.current.date(from: comps) else { return 190 }
+        let age = Calendar.current.dateComponents([.year], from: birth, to: Date()).year ?? 30
+        return Double(max(150, 220 - age))
+    }
+}

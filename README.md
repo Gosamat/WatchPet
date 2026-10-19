@@ -1,49 +1,46 @@
 # WatchPet
 
-Digimon-style pet for Apple Watch: raise it, hatch it, evolve it, fight wild monsters.
+Digimon-style pet for Apple Watch: raise it, hatch it, evolve it, train with it, fight wild monsters.
 
 ## Roster (38)
 
-| Stage | Count | Notes |
-|---|---|---|
-| Baby | 4 | Flameling, Sproutling, Sparky, Shady |
-| Child | 8 | the original four plus Cindercat, Thornback, Bytebun, Gloomkit |
-| Adult | 16 | the original four plus twelve cross-branches (Emberwyrm, Bloomqueen, Nexus, Duskreaper, Phoenyx, Magmadon, Briarlord, Elderoak, Mechabun, Glitchking, Nightfox, Umbraxis) |
-| Wild | 10 | fight-only, tiers 1-4, bosses Magmaw and Voidwyrm |
+4 babies, 8 children, 16 adults, 10 fight-only wild monsters. Four elemental themes (fire, nature, tech, shadow), every species has a battle `affinity`. New branches are earned through attributes, the original paths remain as fallback. Art: the original 12 are hand-made code sprites, the 16 new forms and the wilds use generated 24x24 PNGs (see Tools).
 
-Four elemental themes (fire, nature, tech, shadow). Every species has an `affinity` for the battle ring.
-New branches are earned through attributes (steps, wins, wisdom, cuteness, cleanliness), the original paths stay as the fallback.
-The 16 new forms and the 10 wilds use generated 24x24 sprites, the original 12 keep their hand-made art.
+## Design system ("Pixel Console")
 
-## What is in the app
+Flat panels, 2pt ink outlines, hard offset shadows, one accent per context, no glows. Emoji are gone from the UI: everything uses the hand-drawn pixel icon set.
 
-- Pet field, shake-to-hatch eggs, Digital Crown petting, items and equipment, cosmetics, complications, IAP, iPhone companion.
-- **Battle runs** (Fight button): 3 waves of wild monsters, pick 1 of 3 perks between waves, chest at the end.
-  - Damage is `chips x mult`: chips = move power scaled by the attacker's stat, mult = combo + crit + type advantage + perks.
-  - Affinity ring (x1.5 on advantage): SPEED > POWER > MIND > CHARM > SPEED.
-  - Cost is HP: runs use the pet's persisted HP (regen over time, sleep heals). Below 25% HP you cannot start one.
-  - Rewards go through the existing systems: coins and item drops via `ItemManager`, stat gains via `recordBattleResult`.
+- `Support/Theme.swift`: palette, `Responsive` / `Metrics`, `FitScroll`, `WatchFit`, `PixelPanel`, `PixelButtonStyle`, `PixelBar`.
+- `Support/PixelIcon.swift`: 20 icons (`PixelIconView(icon: .heart, size: 14, color: ...)`).
+- `Support/Components.swift`: type scale (`.heading`, `.label`, `.number`), `CoinChip`, `NeedMeter`, `DockLabel`, `RingGauge`.
+- `Support/FX.swift`: particles, floating numbers, screen shake, flashes, haptics, `.juice` / `.lunge` / `.sway` / `.popIn`.
+- Screens redone in this system: Home, habitat, Care, Battle (all screens), Today, Train, Catch, More. Stats, Shop, Items and the paywall still use the older neon style.
 
-## Game feel
+## Using the watch's sensors
 
-`Support/FX.swift` is the shared effects stage (`FXCenter`, drawn by `FXLayer` / `FXOverlay`): pixel particles, floating numbers, screen shake, full-screen flashes, haptics, plus `.juice`, `.lunge`, `.sway`, `.popIn` modifiers.
-
-| Moment | Effects |
+| Sensor | What it does |
 |---|---|
-| Battle hit | chips x mult tally, hit-stop, white flash on the target, screen shake, floating damage, impact burst, haptics, crit gold flash |
-| Wave win / chest | coin burst, perk cards sway in, chest shakes with rising haptics then flash + confetti |
-| Care action | stat-coloured burst, floating "+N", screen tint, card pops |
-| Any stat jump on the pet screen | floating "+N" with sparkles |
-| Egg shake | screen jolt, dust, "CRACK!" |
-| Hatch / evolve | white-out, confetti, fanfare haptic |
-| Sickness / cure | shake + floating text, sparkles |
-| Shop | coin burst per purchase, confetti on the daily gift |
+| Pedometer (CoreMotion) | Live cadence. When you walk, the pet jogs next to you at your pace. Floors climbed (barometer) pay +1 SPEED and 2 coins each, up to 15 a day |
+| Heart rate (HealthKit workout session) | **Train** tab: live BPM, five heart-rate zones, the pet's heartbeat follows yours, zone-ups buzz and burst. Hard minutes build POWER, time on feet builds SPEED. The session is saved to Health |
+| Activity rings (HealthKit) | **Today**: Move, Exercise, Stand each unlock a once-a-day reward (coins, item drop, SPEED/POWER, happiness) |
+| Sleep (HealthKit) | Sleep 6h+ and the pet wakes up rested (+happy, +health, +mind), 7.5h+ for a bigger bonus. Claimed automatically the first time you open the app |
+| Accelerometer / gyro (CoreMotion) | Shake to hatch eggs, **Catch** minigame is steered by tilting your wrist |
+| Digital Crown | Pet the pet, nudge the catcher |
+| Always-On display | Flat, dim, static pet with HP when the wrist is down |
+| Double Tap (watchOS 11) | Primary action on Home (Care) and in Catch (Start) |
+| Haptics | Every hit, tally, zone change and purchase has its own tap |
 
-## Responsive layout
+## Widgets and complications
 
-- New battle screens use `Responsive` / `Metrics` (scaled sizes, `FitScroll` falls back to Crown scrolling).
-- Existing hand-laid screens (pet screen, care menu) use `.watchFit()`: content is laid out in `screen / scale` and scaled back, so it fills any watch from 38mm to 49mm Ultra without overflowing.
-- Scroll-based screens (Stats, Shop, Items) already flow with the screen width.
+Widget bundle (`Complication/`): `PetWidgetBundle` registers
+- **WatchPet complication** (circular wellness ring, rectangular bars, corner, inline). Its timeline projects the pet's decay for the next 4 hours, so the face stays honest and the Smart Stack knows when the pet will need you (entry relevance).
+- **Pet Care** Smart Stack card: Feed / Play / Clean buttons that work without opening the app (App Intents in `PetIntents.swift`; also usable from Shortcuts and Siri).
+
+Changes made by widget buttons are synced back into the app when it returns to the foreground (`syncFromStore`).
+
+## Battle runs
+
+3 waves of wild monsters, 1-of-3 perk between waves, chest at the end. `chips x mult` tally, affinity ring (SPEED > POWER > MIND > CHARM > SPEED), combos, crits. A run costs real persisted HP (regen over time, sleep heals), below 25% HP you cannot start one.
 
 ## Tools
 
@@ -51,22 +48,20 @@ The 16 new forms and the 10 wilds use generated 24x24 sprites, the original 12 k
 python Tools/build_assets.py [--preview out.png] [--all-sprites]
 ```
 
-Needs Pillow. Re-runnable. It
-- merges the 10 wild monsters and the 16 new forms (`Tools/lines.py`) into `Assets/EvolutionData.json`, adds their evolution edges, validates the tree (4 / 8 / 16 / 10, nothing unreachable),
-- writes generated sprites to `Sprites.xcassets` (`<id>_0, _1, _happy, _attack, _sleep`),
-- regenerates the species list in the iPhone compendium between the `GENERATED` markers in `WatchPet iOS/ContentView.swift`.
+Needs Pillow. Re-runnable. Merges wilds and the new forms (`Tools/lines.py`) into `Assets/EvolutionData.json`, validates the 4/8/16/10 tree, writes `Sprites.xcassets`, regenerates the iPhone compendium list. `PixelSpriteView` prefers a PNG named `<spritePrefix>_<frame>` over its code art, so any sprite can be replaced by dropping in a PNG with the same name.
 
-`PixelSpriteView` prefers a PNG named `<spritePrefix>_<frame>` over its code-drawn registry, so hand-made or Blender art can replace any sprite by dropping in a PNG with the same name.
-`Tools/roster.py` also keeps an older 38-species draft for reference.
+## Xcode checklist
 
-## Xcode checklist after pulling
+Targets and capabilities
+1. Watch app: add **HealthKit** (already), **Background Modes > Workout processing** (needed for Train).
+2. Info.plist (watch app): `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` (Train saves workouts), `NSMotionUsageDescription` (pedometer, floors, tilt).
+3. App Group `group.com.watchpet.app` on both the watch app and the widget extension (widget buttons write to it).
 
-1. Add `Sprites.xcassets` to the watch target (and the widget target if the complication should show the new sprites).
-2. Add the new files to the watch target: `Support/Theme.swift`, `Support/FX.swift`, `Models/Perk.swift`, `Views/SpriteBox.swift`.
-3. `Models/Species.swift` is shared with the widget target and now also declares `Stage`, `Affinity`, `MoveKind`.
-4. `maxHP` now includes a stage bonus (+20 / +35 / +60). Existing saves keep their HP ratio.
+Files
+4. Watch target: `Support/` (Theme, FX, PixelIcon, Components), `Models/Perk.swift`, `Views/SpriteBox`, `Views/TodayView`, `TrainView`, `CatchGameView`, `Managers/MotionManager`, `ActivityManager`, `WorkoutManager`, `DailyManager`, `ViewModels/PetViewModel+Sensors`, `Sprites.xcassets`.
+5. Widget extension: `Complication/` (all four files), plus the shared model files it already uses and `Support/PixelIcon.swift`, `Views/PixelSpriteView.swift`, `Sprites.xcassets`, `Managers/PersistenceManager.swift`. If the extension has a template `@main` bundle, delete it, `PetWidgetBundle` replaces it.
+6. `Models/Species.swift` and `Models/VirtualPet.swift` are shared with the widget.
 
 ## Status
 
-Written without a Swift toolchain. It parses, but has not been compiled. Expect a few compile fixes on the first build.
-Battle numbers were tuned with a Python simulation of the same formulas: babies 20-60% run clears, children 60-95%, adults 50-95%, depending on affinity.
+Written without a Swift toolchain. It parses, but has not been compiled or run, and none of the visuals were seen on a device. Expect compile fixes on first build and a polish pass on spacing. Battle numbers were tuned with a Python simulation, not play-tested.

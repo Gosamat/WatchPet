@@ -2,95 +2,78 @@ import SwiftUI
 
 // MARK: - Design Tokens
 private extension Color {
-    static let bgDeep      = Color(red: 0.02, green: 0.04, blue: 0.10)
-    static let bgPanel     = Color(red: 0.04, green: 0.08, blue: 0.16)
-    static let accentBlue  = Color(red: 0.00, green: 0.83, blue: 1.00)   // #00D4FF
-    static let accentViolet = Color(red: 0.55, green: 0.36, blue: 0.96)  // #8B5CF6
-    static let neonGreen   = Color(red: 0.22, green: 1.00, blue: 0.08)   // #39FF14
-    static let neonOrange  = Color(red: 1.00, green: 0.27, blue: 0.00)   // #FF4500
-    static let goldYellow  = Color(red: 1.00, green: 0.84, blue: 0.00)   // #FFD700
+    static let accentBlue   = Color(red: 0.00, green: 0.83, blue: 1.00)   // #00D4FF
+    static let accentViolet = Color(red: 0.55, green: 0.36, blue: 0.96)   // #8B5CF6
+    static let neonGreen    = Color(red: 0.22, green: 1.00, blue: 0.08)   // #39FF14
+    static let neonOrange   = Color(red: 1.00, green: 0.27, blue: 0.00)   // #FF4500
+    static let goldYellow   = Color(red: 1.00, green: 0.84, blue: 0.00)   // #FFD700
+}
+
+// MARK: - Navigation
+enum Route: Hashable {
+    case fight, train, today, catchGame
+}
+
+enum ActiveSheet: String, Identifiable {
+    case care, stats, shop, items, more
+    var id: String { rawValue }
+}
+
+private enum MoreTarget {
+    case route(Route)
+    case sheet(ActiveSheet)
 }
 
 // MARK: - MainPetView
+// Home. Top: who and how rich. Middle: the habitat (reacts to your steps, heart rate and the clock).
+// Then the four needs, then the action dock.
 struct MainPetView: View {
 
     @EnvironmentObject var petVM: PetViewModel
     @ObservedObject private var cosmetics = CosmeticsManager.shared
+    @ObservedObject private var items     = ItemManager.shared
+    @ObservedObject private var motion    = MotionManager.shared
+    @ObservedObject private var activity  = ActivityManager.shared
+    @ObservedObject private var daily     = DailyManager.shared
+    @ObservedObject private var workout   = WorkoutManager.shared
     @Environment(\.fx) private var fx
-    @State private var showCareMenu     = false
-    @State private var showStats        = false
-    @State private var navigateToBattle = false
-    @State private var glowPulse        = false   // used only for egg card
-    @State private var gridOpacity      = 0.04
+    @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.scenePhase) private var scenePhase
+
+    @State private var path: [Route] = []
+    @State private var sheet: ActiveSheet?
+    @State private var glowPulse = false
 
     // Digital Crown petting
     @State private var crownValue: Double = 0
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ZStack {
-                // Themed background
                 LinearGradient(
                     colors: [cosmetics.activeTheme.bgTop, cosmetics.activeTheme.bgBottom],
                     startPoint: .top, endPoint: .bottom
                 )
                 .ignoresSafeArea()
 
-                // Animated circuit grid overlay
-                CircuitGridBackground(color: cosmetics.activeTheme.gridColor, opacity: gridOpacity)
-                    .ignoresSafeArea()
-                    .onAppear {
-                        withAnimation(.easeInOut(duration: 3.0).repeatForever(autoreverses: true)) {
-                            gridOpacity = 0.09
-                        }
-                    }
-
-                VStack(spacing: 5) {
-
-                    // MARK: Nameplate strip
-                    nameplateRow
-
-                    // MARK: Pet display — egg card while hatching, field otherwise
-                    petDisplay
-
-                    if !petVM.pet.isEgg && !petVM.pet.isEvolutionEgg {
-                        // MARK: HP Bar — only explicit bar; other stats shown visually in the field
-                        hpBar
-                            .padding(.horizontal, 4)
-                    } else {
-                        // Show shake progress as text prompt while egg
-                        Text("\(Int(petVM.shakeProgress * 100))% hatched")
-                            .font(.system(size: 9, design: .monospaced))
-                            .foregroundStyle(.white.opacity(0.45))
-                    }
-
-                    // MARK: Action buttons — two rows to avoid bezel overflow
-                    VStack(spacing: 4) {
-                        HStack(spacing: 6) {
-                            NeonButton(label: "Care",  gradient: careGradient)  { showCareMenu = true }
-                                .disabled(petVM.pet.isEgg || petVM.pet.isEvolutionEgg)
-                            NeonButton(label: "Fight", gradient: fightGradient) { navigateToBattle = true }
-                                .disabled(petVM.pet.isEgg || petVM.pet.isEvolutionEgg)
-                        }
-                        NeonButton(label: "Stats", gradient: statsGradient) { showStats = true }
-                    }
-                    .padding(.horizontal, 8)
-                    .padding(.top, 2)
+                if dimmed {
+                    alwaysOnView
+                } else {
+                    content
                 }
-                .padding(.horizontal, 2)
-                .watchFit()
 
-                FXOverlay()
+                if !dimmed { FXOverlay() }
             }
-            .navigationDestination(isPresented: $navigateToBattle) {
-                BattleSetupView()
-                    .environmentObject(petVM)
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .fight:     BattleSetupView().environmentObject(petVM)
+                case .train:     TrainView().environmentObject(petVM)
+                case .today:     TodayView().environmentObject(petVM)
+                case .catchGame: CatchGameView().environmentObject(petVM)
+                }
             }
-            .sheet(isPresented: $showCareMenu) {
-                CareMenuView().environmentObject(petVM).environment(\.fx, fx)
-            }
-            .sheet(isPresented: $showStats) {
-                StatsView().environmentObject(petVM)
+            .sheet(item: $sheet) { which in
+                sheetContent(which)
             }
             .sheet(isPresented: Binding(
                 get: { petVM.pendingEvolution != nil && !petVM.isEvolving },
@@ -102,8 +85,52 @@ struct MainPetView: View {
                 PaywallView().environmentObject(petVM)
             }
         }
-        .onAppear { petVM.onAppear() }
+        .onAppear {
+            petVM.onAppear()
+            motion.startPedometer()
+            daily.rollover()
+            Task { await activity.refresh() }
+        }
         .onDisappear { petVM.onDisappear() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                petVM.syncFromStore()
+                motion.refreshToday()
+                Task { await activity.refresh() }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .fullGameUnlocked)) { _ in
+            petVM.onFullGamePurchased()
+        }
+        // Keep the real-world numbers fresh while the app is open
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                motion.refreshToday()
+                await activity.refresh()
+            }
+        }
+        // ── Digital Crown petting ─────────────────────────────────────────
+        .digitalCrownRotation($crownValue)
+        .onChange(of: crownValue) { _, _ in
+            guard !petVM.pet.isEgg, !petVM.pet.isEvolutionEgg else { return }
+            petVM.handleCrownRotation(delta: 0.5)
+        }
+        // ── Sensors feed the pet ──────────────────────────────────────────
+        .onChange(of: motion.todayFloors) { _, floors in
+            let paid = petVM.rewardFloors(total: floors)
+            if paid > 0 {
+                fx?.float("+\(paid) FLOOR", at: CGPoint(x: 0.5, y: 0.3), color: .accentBlue, size: 14)
+                fx?.burst(.sparkles, at: CGPoint(x: 0.5, y: 0.4), colors: [.accentBlue, .white], count: 12)
+                HapticManager.shared.playDirectionUp()
+            }
+        }
+        .onChange(of: activity.sleepHours) { _, hours in
+            guard let h = hours, let r = daily.claimSleep(hours: h, petVM: petVM) else { return }
+            fx?.float(r.title, at: CGPoint(x: 0.5, y: 0.28), color: .accentViolet, size: 16, life: 1.5)
+            fx?.burst(.sparkles, at: CGPoint(x: 0.5, y: 0.4), colors: [.accentViolet, .white], count: 16)
+            HapticManager.shared.playSuccess()
+        }
         // ── Game feel: reactions to what just happened ───────────────────────
         .onChange(of: petVM.shakeProgress) { _, p in
             if p > 0 { eggShakeFX() }
@@ -128,15 +155,257 @@ struct MainPetView: View {
                 fx?.burst(.sparkles, at: CGPoint(x: 0.5, y: 0.4), colors: [.neonGreen, .white], count: 14)
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .fullGameUnlocked)) { _ in
-            petVM.onFullGamePurchased()
+    }
+
+    // MARK: - Layout
+    private var busy: Bool { petVM.pet.isEgg || petVM.pet.isEvolutionEgg }
+
+    private var content: some View {
+        VStack(spacing: 6) {
+            header
+            petDisplay
+            if busy {
+                Text("\(Int(petVM.shakeProgress * 100))% hatched")
+                    .font(.label(10))
+                    .foregroundStyle(.white.opacity(0.6))
+            } else {
+                needsStrip
+            }
+            dock
         }
-        // ── Digital Crown petting ─────────────────────────────────────────
-        // Simple unbounded form — no range params that can crash watchOS
-        .digitalCrownRotation($crownValue)
-        .onChange(of: crownValue) { _ in
-            guard !petVM.pet.isEgg, !petVM.pet.isEvolutionEgg else { return }
-            petVM.handleCrownRotation(delta: 0.5)
+        .padding(.horizontal, 6)
+        .padding(.bottom, 2)
+        .watchFit()
+    }
+
+    // MARK: Header
+    private var header: some View {
+        HStack(spacing: 6) {
+            if busy {
+                Text(petVM.pet.isEvolutionEgg ? "Evolving..." : "???")
+                    .font(.heading(14))
+                    .foregroundStyle(petVM.pet.isEvolutionEgg ? Color.accentViolet : .white.opacity(0.6))
+            } else {
+                Circle()
+                    .fill(petVM.currentSpecies?.affinityValue.color ?? Theme.dim)
+                    .frame(width: 8, height: 8)
+                    .overlay(Circle().stroke(Theme.ink, lineWidth: 1.5))
+                Text(petVM.currentSpecies?.name ?? "???")
+                    .font(.heading(15))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Text(Stage.title(for: petVM.pet.stage))
+                    .font(.label(9))
+                    .foregroundStyle(Theme.dim)
+            }
+            Spacer(minLength: 0)
+            CoinChip(amount: items.coins)
+        }
+        .padding(.top, 2)
+    }
+
+    // MARK: Habitat
+    @ViewBuilder
+    private var petDisplay: some View {
+        if busy || petVM.isEvolving {
+            eggCard
+        } else {
+            PetFieldView()
+                .environmentObject(petVM)
+                .onTapGesture { sheet = .care }
+        }
+    }
+
+    // MARK: Needs
+    private var needsStrip: some View {
+        HStack(spacing: 8) {
+            NeedMeter(icon: .apple,  value: petVM.pet.hunger,           color: Theme.orange)
+            NeedMeter(icon: .star,   value: petVM.pet.happiness,        color: Theme.gold)
+            NeedMeter(icon: .drop,   value: petVM.pet.cleanlinessScore, color: Theme.cyan)
+            NeedMeter(icon: .heart,  value: petVM.pet.health,           color: Theme.green)
+        }
+        .padding(.horizontal, 4)
+    }
+
+    // MARK: Dock
+    private var careBadge: String? {
+        let p = petVM.pet
+        return (p.isSick || p.hunger < 30 || p.happiness < 30 || p.cleanlinessScore < 25) ? "!" : nil
+    }
+
+    private var hpFraction: Double {
+        Double(petVM.pet.effectiveHP) / Double(max(1, petVM.pet.maxHP))
+    }
+
+    private var claimable: Int {
+        var n = 0
+        let r = activity.rings
+        if r.moveFraction >= 1, !daily.hasClaimed("move") { n += 1 }
+        if r.exerciseFraction >= 1, !daily.hasClaimed("exercise") { n += 1 }
+        if r.standFraction >= 1, !daily.hasClaimed("stand") { n += 1 }
+        if (activity.sleepHours ?? 0) >= 6, !daily.hasClaimed("sleep") { n += 1 }
+        return n
+    }
+
+    private var dock: some View {
+        HStack(spacing: 5) {
+            Button { sheet = .care } label: {
+                DockLabel(icon: .heart, title: "CARE", tint: Theme.pink, badge: careBadge)
+            }
+            .buttonStyle(PixelButtonStyle())
+            .disabled(busy)
+            .doubleTapAction()
+
+            NavigationLink(value: Route.fight) {
+                DockLabel(icon: .flame, title: "FIGHT", tint: Theme.red, gauge: hpFraction)
+            }
+            .buttonStyle(PixelButtonStyle())
+            .disabled(busy)
+
+            NavigationLink(value: Route.train) {
+                DockLabel(icon: .bolt, title: workout.isActive ? "LIVE" : "TRAIN",
+                          tint: Theme.green, live: workout.isActive)
+            }
+            .buttonStyle(PixelButtonStyle())
+            .disabled(busy)
+
+            Button { sheet = .more } label: {
+                DockLabel(icon: .menu, title: "MORE", tint: Theme.dim,
+                          badge: claimable > 0 ? "\(claimable)" : nil)
+            }
+            .buttonStyle(PixelButtonStyle())
+        }
+        .padding(.bottom, 2)
+    }
+
+    // MARK: Sheets
+    @ViewBuilder
+    private func sheetContent(_ which: ActiveSheet) -> some View {
+        switch which {
+        case .care:
+            CareMenuView().environmentObject(petVM).environment(\.fx, fx)
+        case .stats:
+            StatsView().environmentObject(petVM)
+        case .shop:
+            ShopView().environmentObject(petVM).environment(\.fx, fx)
+        case .items:
+            ItemView().environmentObject(petVM)
+        case .more:
+            MoreMenuView(claimable: claimable) { target in open(target) }
+        }
+    }
+
+    /// Dismiss the menu first, then navigate, so pushes and sheets never collide.
+    private func open(_ target: MoreTarget) {
+        sheet = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            switch target {
+            case .route(let r): path.append(r)
+            case .sheet(let s): sheet = s
+            }
+        }
+    }
+
+    // MARK: Always-on display
+    // Wrist down: flat, dim, no animation. Name, pet, health.
+    private var alwaysOnView: some View {
+        VStack(spacing: 6) {
+            Text(petVM.currentSpecies?.name ?? "")
+                .font(.heading(14))
+                .foregroundStyle(.white.opacity(0.7))
+            if let s = petVM.currentSpecies, !busy {
+                SpriteBox(species: s, pose: petVM.pet.isSick ? .sleep : .idle, side: 64, animated: false)
+                    .opacity(0.8)
+            } else {
+                PixelSpriteView(spritePrefix: "egg_normal", frameCount: 2, pixelSize: 4, isStatic: true)
+                    .opacity(0.8)
+            }
+            HStack(spacing: 6) {
+                PixelIconView(icon: .heart, size: 12, color: .white.opacity(0.7))
+                Text("\(petVM.pet.effectiveHP)/\(petVM.pet.maxHP)")
+                    .font(.number(12))
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+        }
+        .padding(.top, 14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.black)
+    }
+
+    // MARK: - Egg card (shown only during egg / evolution states)
+    private var eggCard: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 12)
+                .fill(Theme.bg.opacity(0.6))
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(Theme.ink, lineWidth: 2)
+
+            if petVM.isEvolving || petVM.pet.isEvolutionEgg {
+                evolutionFlash
+            } else {
+                eggHatchView
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 96, maxHeight: .infinity)
+        .onAppear {
+            withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
+                glowPulse = true
+            }
+        }
+        .onTapGesture { sheet = .care }
+    }
+
+    private var eggHatchView: some View {
+        let isEvolutionEgg = petVM.pet.isEvolutionEgg
+        let progress = petVM.shakeProgress
+        let ringColor: Color = isEvolutionEgg ? .accentViolet : .accentBlue
+
+        return ZStack {
+            Circle()
+                .stroke(ringColor.opacity(0.18), lineWidth: 5)
+                .frame(width: 78, height: 78)
+            Circle()
+                .trim(from: 0, to: CGFloat(progress))
+                .stroke(ringColor, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .frame(width: 78, height: 78)
+                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: progress)
+
+            PixelSpriteView(
+                spritePrefix: isEvolutionEgg ? "egg_evolution" : "egg_normal",
+                frameCount: 2,
+                pixelSize: 4
+            )
+            .scaleEffect(glowPulse ? 1.04 : 0.98)
+
+            VStack {
+                Spacer()
+                Text("SHAKE")
+                    .font(.number(9))
+                    .foregroundStyle(ringColor)
+                    .modifier(Blink(active: true))
+                    .padding(.bottom, 4)
+            }
+        }
+    }
+
+    private var evolutionFlash: some View {
+        ZStack {
+            ForEach(0..<3, id: \.self) { i in
+                Circle()
+                    .stroke(Color.accentViolet, lineWidth: 2)
+                    .scaleEffect(glowPulse ? 1.0 + CGFloat(i) * 0.3 : 0.7 + CGFloat(i) * 0.3)
+                    .opacity(glowPulse ? 0.2 : 0.6)
+                    .animation(
+                        .easeInOut(duration: 0.7).repeatForever(autoreverses: true).delay(Double(i) * 0.2),
+                        value: glowPulse
+                    )
+                    .frame(width: 60, height: 60)
+            }
+            PixelIconView(icon: .sparkle, size: 28, color: Color.goldYellow)
+                .scaleEffect(glowPulse ? 1.1 : 0.9)
+                .animation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true), value: glowPulse)
         }
     }
 
@@ -144,7 +413,7 @@ struct MainPetView: View {
     /// Floating "+N" and sparkles when a care stat jumps up (decay and trickle gains are ignored).
     private func statPop(_ old: Int, _ new: Int, _ color: Color) {
         let delta = new - old
-        guard delta >= 3, !petVM.pet.isEgg, !petVM.pet.isEvolutionEgg else { return }
+        guard delta >= 3, !busy else { return }
         fx?.float("+\(delta)", at: CGPoint(x: 0.5, y: 0.32), color: color, size: 15)
         fx?.burst(.sparkles, at: CGPoint(x: 0.5, y: 0.40), colors: [color, .white], count: 8)
     }
@@ -165,344 +434,60 @@ struct MainPetView: View {
         fx?.float(title, at: CGPoint(x: 0.5, y: 0.25), color: .goldYellow, size: 18, life: 1.4)
         HapticManager.shared.playSuccess()
     }
-
-    // MARK: - Gradients
-    private var careGradient: LinearGradient {
-        LinearGradient(colors: [Color(red: 1.00, green: 0.55, blue: 0.00), Color(red: 0.90, green: 0.25, blue: 0.50)],
-                       startPoint: .leading, endPoint: .trailing)
-    }
-    private var fightGradient: LinearGradient {
-        LinearGradient(colors: [Color(red: 1.00, green: 0.27, blue: 0.00), Color(red: 0.70, green: 0.00, blue: 0.60)],
-                       startPoint: .leading, endPoint: .trailing)
-    }
-    private var statsGradient: LinearGradient {
-        LinearGradient(colors: [Color.accentBlue, Color.accentViolet],
-                       startPoint: .leading, endPoint: .trailing)
-    }
-
-    // MARK: - Nameplate Row
-    private var nameplateRow: some View {
-        HStack(spacing: 5) {
-            stageBadge
-            if petVM.pet.isEgg {
-                Text("???")
-                    .font(.system(size: 13, weight: .black, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.5))
-            } else if petVM.pet.isEvolutionEgg {
-                Text("Evolving…")
-                    .font(.system(size: 13, weight: .black, design: .rounded))
-                    .foregroundStyle(Color.accentViolet)
-                    .shadow(color: Color.accentViolet.opacity(0.6), radius: 4)
-            } else {
-                Text(petVM.currentSpecies?.name ?? "???")
-                    .font(.system(size: 13, weight: .black, design: .rounded))
-                    .foregroundStyle(.white)
-                    .shadow(color: Color.accentBlue.opacity(0.6), radius: 4)
-            }
-            Spacer()
-        }
-        .padding(.horizontal, 6)
-        .padding(.top, 2)
-    }
-
-    private var stageBadge: some View {
-        let label: String
-        if petVM.pet.isEgg || petVM.pet.isEvolutionEgg {
-            label = "EGG"
-        } else {
-            let stages = ["BABY", "CHILD", "ADULT"]
-            label = stages[min(petVM.pet.stage, 2)]
-        }
-        return Text(label)
-            .font(.system(size: 8, weight: .bold, design: .monospaced))
-            .foregroundStyle(Color.accentBlue)
-            .padding(.horizontal, 5).padding(.vertical, 2)
-            .background {
-                Capsule()
-                    .fill(Color.accentBlue.opacity(0.12))
-                    .overlay(Capsule().strokeBorder(Color.accentBlue.opacity(0.35), lineWidth: 1))
-            }
-    }
-
-    // MARK: - Pet Display (field when alive, egg card when hatching)
-
-    @ViewBuilder
-    private var petDisplay: some View {
-        if petVM.pet.isEgg || petVM.pet.isEvolutionEgg || petVM.isEvolving {
-            eggCard
-        } else {
-            PetFieldView()
-                .environmentObject(petVM)
-                .padding(.horizontal, 4)
-                .onTapGesture { showCareMenu = true }
-        }
-    }
-
-    // MARK: - Egg Card (shown only during egg / evolution states)
-    private var eggCard: some View {
-        ZStack {
-            // Outer glow halo
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color.accentBlue.opacity(0.06))
-                .frame(width: 100, height: 100)
-                .shadow(color: Color.accentBlue.opacity(glowPulse ? 0.55 : 0.25), radius: glowPulse ? 12 : 6)
-                .onAppear {
-                    withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
-                        glowPulse = true
-                    }
-                }
-
-            // Card face
-            RoundedRectangle(cornerRadius: 14)
-                .fill(
-                    LinearGradient(
-                        colors: [Color.bgPanel, Color(red: 0.05, green: 0.12, blue: 0.22)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing
-                    )
-                )
-                .frame(width: 96, height: 96)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .strokeBorder(Color.accentBlue.opacity(0.25), lineWidth: 1)
-                )
-
-            // Content — only egg/evolution states reach here
-            if petVM.isEvolving || petVM.pet.isEvolutionEgg {
-                evolutionFlash
-            } else {
-                eggHatchView
-            }
-        }
-        .onTapGesture { showCareMenu = true }
-    }
-
-    // MARK: - HP Bar
-    private var hpBar: some View {
-        let hp    = petVM.pet.effectiveHP
-        let maxHP = petVM.pet.maxHP
-        let frac  = CGFloat(hp) / CGFloat(max(1, maxHP))
-        let fillColor: Color = frac > 0.5 ? .neonGreen : frac > 0.25 ? .goldYellow : .neonOrange
-        let glowColor: Color = frac > 0.5 ? .neonGreen : frac > 0.25 ? .goldYellow : .neonOrange
-
-        return HStack(spacing: 4) {
-            Text("HP")
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
-                .foregroundStyle(Color.accentBlue)
-
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Color.white.opacity(0.08))
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(
-                            LinearGradient(
-                                colors: [fillColor, fillColor.opacity(0.7)],
-                                startPoint: .leading, endPoint: .trailing
-                            )
-                        )
-                        .frame(width: geo.size.width * frac)
-                        .shadow(color: glowColor.opacity(0.6), radius: 3)
-                }
-            }
-            .frame(height: 7)
-            .animation(.spring(response: 0.4, dampingFraction: 0.7), value: frac)
-
-            Text("\(hp)/\(maxHP)")
-                .font(.system(size: 8, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.65))
-                .frame(width: 30, alignment: .trailing)
-        }
-    }
-
-    // MARK: - Egg Hatch View
-    private var eggHatchView: some View {
-        let isEvolutionEgg = petVM.pet.isEvolutionEgg
-        let progress = petVM.shakeProgress
-        let ringColor: Color = isEvolutionEgg ? .accentViolet : .accentBlue
-
-        return ZStack {
-            // Progress ring around egg
-            Circle()
-                .strokeBorder(ringColor.opacity(0.15), lineWidth: 4)
-                .frame(width: 72, height: 72)
-            Circle()
-                .trim(from: 0, to: CGFloat(progress))
-                .stroke(ringColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-                .frame(width: 72, height: 72)
-                .shadow(color: ringColor.opacity(0.6), radius: 4)
-                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: progress)
-
-            PixelSpriteView(
-                spritePrefix: isEvolutionEgg ? "egg_evolution" : "egg_normal",
-                frameCount: 2,
-                pixelSize: 4
-            )
-
-            // "SHAKE" prompt at bottom
-            VStack {
-                Spacer()
-                Text("SHAKE")
-                    .font(.system(size: 7, weight: .black, design: .monospaced))
-                    .foregroundStyle(ringColor.opacity(0.8))
-                    .offset(y: 40)
-            }
-            .frame(width: 80, height: 80)
-        }
-    }
-
-    // MARK: - Evolution Flash
-    private var evolutionFlash: some View {
-        ZStack {
-            ForEach(0..<3, id: \.self) { i in
-                Circle()
-                    .strokeBorder(
-                        LinearGradient(colors: [Color.accentBlue, Color.accentViolet],
-                                       startPoint: .top, endPoint: .bottom),
-                        lineWidth: 1.5
-                    )
-                    .scaleEffect(glowPulse ? 1.0 + CGFloat(i) * 0.3 : 0.7 + CGFloat(i) * 0.3)
-                    .opacity(glowPulse ? 0.2 : 0.6)
-                    .animation(
-                        .easeInOut(duration: 0.7).repeatForever(autoreverses: true).delay(Double(i) * 0.2),
-                        value: glowPulse
-                    )
-            }
-            Image(systemName: "sparkles")
-                .font(.system(size: 26))
-                .foregroundStyle(
-                    LinearGradient(colors: [Color.goldYellow, Color.accentBlue],
-                                   startPoint: .top, endPoint: .bottom)
-                )
-                .scaleEffect(glowPulse ? 1.1 : 0.9)
-                .animation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true), value: glowPulse)
-        }
-    }
 }
 
-// MARK: - CircuitGridBackground
-private struct CircuitGridBackground: View {
-    var color: Color = Color(red: 0.00, green: 0.83, blue: 1.00)
-    var opacity: Double
+// MARK: - MoreMenuView
+// Everything that is not a daily action: rewards, minigame, bag, shop, stats and compendium.
+struct MoreMenuView: View {
 
-    var body: some View {
-        Canvas { ctx, size in
-            let spacing: CGFloat = 22
-            ctx.opacity = opacity
+    let claimable: Int
+    fileprivate var onOpen: (MoreTarget) -> Void
 
-            var path = Path()
-            var x: CGFloat = 0
-            while x <= size.width {
-                path.move(to: CGPoint(x: x, y: 0))
-                path.addLine(to: CGPoint(x: x, y: size.height))
-                x += spacing
-            }
-            var y: CGFloat = 0
-            while y <= size.height {
-                path.move(to: CGPoint(x: 0, y: y))
-                path.addLine(to: CGPoint(x: size.width, y: y))
-                y += spacing
-            }
-            ctx.stroke(path, with: .color(color), lineWidth: 0.4)
-
-            var dotPath = Path()
-            var gx: CGFloat = 0
-            while gx <= size.width {
-                var gy: CGFloat = 0
-                while gy <= size.height {
-                    dotPath.addEllipse(in: CGRect(x: gx - 1, y: gy - 1, width: 2, height: 2))
-                    gy += spacing
-                }
-                gx += spacing
-            }
-            ctx.fill(dotPath, with: .color(color))
-        }
+    fileprivate init(claimable: Int, onOpen: @escaping (MoreTarget) -> Void) {
+        self.claimable = claimable
+        self.onOpen = onOpen
     }
-}
-
-// MARK: - NeonStatBar
-private struct NeonStatBar: View {
-    let label: String
-    let value: Int
-    let color: Color
 
     var body: some View {
-        HStack(spacing: 4) {
-            Text(label).font(.system(size: 10))
-                .frame(width: 16)
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Color.white.opacity(0.07))
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(
-                            LinearGradient(
-                                colors: [color, color.opacity(0.6)],
-                                startPoint: .leading, endPoint: .trailing
-                            )
-                        )
-                        .frame(width: geo.size.width * CGFloat(value) / 100)
-                        .shadow(color: color.opacity(0.4), radius: 2)
+        Responsive { m in
+            ScrollView {
+                VStack(spacing: m.s(7)) {
+                    row(m, .check, Theme.gold, "TODAY",
+                        claimable > 0 ? "\(claimable) reward\(claimable == 1 ? "" : "s") ready" : "rings, sleep, steps",
+                        badge: claimable > 0) { onOpen(.route(.today)) }
+                    row(m, .apple, Theme.orange, "CATCH", "tilt minigame", badge: false) { onOpen(.route(.catchGame)) }
+                    row(m, .bag, Theme.pink, "BAG", "food, medicine, gear", badge: false) { onOpen(.sheet(.items)) }
+                    row(m, .coin, Theme.gold, "SHOP", "coins and packs", badge: false) { onOpen(.sheet(.shop)) }
+                    row(m, .star, Theme.purple, "STATS", "attributes, compendium", badge: false) { onOpen(.sheet(.stats)) }
                 }
+                .padding(.horizontal, m.s(8))
+                .padding(.vertical, m.s(4))
             }
-            .frame(height: 6)
-            .animation(.spring(response: 0.4, dampingFraction: 0.8), value: value)
-
-            Text("\(value)")
-                .font(.system(size: 9, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.60))
-                .frame(width: 22, alignment: .trailing)
         }
+        .background(Theme.bg.ignoresSafeArea())
     }
-}
 
-// MARK: - NeonButton
-struct NeonButton: View {
-    let label:    String
-    let gradient: LinearGradient
-    let action:   () -> Void
-
-    @State private var isPressed = false
-
-    var body: some View {
+    private func row(_ m: Metrics, _ icon: PixelIcon, _ tint: Color, _ title: String, _ sub: String,
+                     badge: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(label)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-                .background(gradient, in: RoundedRectangle(cornerRadius: 10))
-                .shadow(color: .black.opacity(0.3), radius: 3, y: 2)
+            HStack(spacing: m.s(10)) {
+                PixelIconView(icon: icon, size: 18, color: tint)
+                    .frame(width: m.s(22))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(title).font(.heading(13)).foregroundStyle(Theme.text)
+                    Text(sub).font(.label(9)).foregroundStyle(Theme.dim)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                }
+                Spacer(minLength: 0)
+                if badge {
+                    Circle().fill(Theme.red).frame(width: 9, height: 9)
+                        .overlay(Circle().stroke(Theme.ink, lineWidth: 1.5))
+                        .modifier(Blink(active: true))
+                }
+            }
+            .padding(.horizontal, m.s(10))
+            .frame(maxWidth: .infinity, minHeight: m.s(44))
         }
-        .buttonStyle(.plain)
-        .scaleEffect(isPressed ? 0.95 : 1.0)
-        .animation(.spring(response: 0.15, dampingFraction: 0.6), value: isPressed)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 0)
-                .onChanged { _ in isPressed = true }
-                .onEnded   { _ in isPressed = false }
-        )
+        .buttonStyle(PixelButtonStyle(fill: Theme.panel))
     }
-}
-
-// MARK: - WatchButton (kept for BattleSetupView compatibility)
-struct WatchButton: View {
-    let label:  String
-    let action: () -> Void
-
-    var body: some View {
-        NeonButton(
-            label: label,
-            gradient: LinearGradient(
-                colors: [Color(red: 0.00, green: 0.83, blue: 1.00), Color(red: 0.55, green: 0.36, blue: 0.96)],
-                startPoint: .leading, endPoint: .trailing
-            ),
-            action: action
-        )
-    }
-}
-
-#Preview {
-    MainPetView()
-        .environmentObject(PetViewModel())
 }
