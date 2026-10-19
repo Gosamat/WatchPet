@@ -1,145 +1,94 @@
 import SwiftUI
 
 // MARK: - BattleSetupView
+// Run hub: fight three waves of wild monsters, pick a perk between waves, open a chest.
+// A run is paid for in HP (your pet's real, persisted HP), so resting before the next one matters.
 struct BattleSetupView: View {
 
     @EnvironmentObject var petVM: PetViewModel
-    @State private var battleVM:   BattleViewModel?
-    @State private var showBattle  = false
-    @State private var glowPulse   = false
-    @State private var bgPulse     = false
+    @EnvironmentObject var fx: FXCenter
+
+    @State private var battleVM: BattleViewModel?
+    @State private var showBattle = false
+
+    private var blocker: String? {
+        if petVM.pet.isEgg || petVM.pet.isEvolutionEgg { return "Hatch first" }
+        if petVM.pet.hasRunAway { return "Your pet ran away" }
+        if petVM.pet.effectiveHP * 100 / max(1, petVM.pet.maxHP) < 25 { return "Too hurt: sleep first" }
+        return nil
+    }
 
     var body: some View {
-        ZStack {
-            // Dark battle-prep background
-            battlePrepBackground
-
-            VStack(spacing: 10) {
-
-                // MARK: Title
-                Text("BATTLE")
-                    .font(.system(size: 15, weight: .black, design: .rounded))
-                    .foregroundStyle(
-                        LinearGradient(
-                            colors: [Color(red: 1.00, green: 0.27, blue: 0.00),
-                                     Color(red: 0.80, green: 0.00, blue: 0.60)],
-                            startPoint: .leading, endPoint: .trailing
-                        )
-                    )
-                    .shadow(color: Color(red: 1.00, green: 0.27, blue: 0.00).opacity(glowPulse ? 0.8 : 0.3), radius: glowPulse ? 8 : 3)
-                    .onAppear {
-                        withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
-                            glowPulse = true
-                        }
-                    }
-
-                // MARK: Pet sprite in glow card
-                ZStack {
-                    // Pulsing outer ring
-                    Circle()
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [Color(red: 1.00, green: 0.27, blue: 0.00),
-                                         Color(red: 0.55, green: 0.36, blue: 0.96)],
-                                startPoint: .topLeading, endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 1.5
-                        )
-                        .frame(width: 68, height: 68)
-                        .scaleEffect(glowPulse ? 1.08 : 0.95)
-                        .opacity(glowPulse ? 0.5 : 1.0)
-                        .animation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true), value: glowPulse)
-
-                    RoundedRectangle(cornerRadius: 14)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(red: 0.10, green: 0.03, blue: 0.20),
-                                         Color(red: 0.05, green: 0.01, blue: 0.12)],
-                                startPoint: .topLeading, endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 58, height: 58)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14)
-                                .strokeBorder(Color(red: 1.00, green: 0.27, blue: 0.00).opacity(0.40), lineWidth: 1)
-                        )
-                        .shadow(color: Color(red: 1.00, green: 0.27, blue: 0.00).opacity(glowPulse ? 0.5 : 0.2), radius: 8)
+        Responsive { m in
+            FitScroll {
+                VStack(spacing: m.s(7)) {
+                    Text("BATTLE RUN")
+                        .font(m.font(13))
+                        .foregroundStyle(Theme.gold)
 
                     if let s = petVM.currentSpecies {
-                        PixelSpriteView(spritePrefix: s.spritePrefix,
-                                        frameCount:   s.frameCount,
-                                        pixelSize:    3)
-                        .shadow(color: Color(red: 0.00, green: 0.83, blue: 1.00).opacity(0.5), radius: 4)
+                        SpriteBox(species: s, pose: blocker == nil ? .attack : .sleep, side: m.h * 0.26)
                     }
-                }
 
-                // MARK: Fight Wild button
-                Button {
-                    startAIBattle()
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "bolt.fill")
-                            .font(.system(size: 10, weight: .black))
-                        Text("FIGHT WILD")
-                            .font(.system(size: 11, weight: .black, design: .rounded))
-                    }
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .background(
-                        LinearGradient(
-                            colors: [Color(red: 1.00, green: 0.27, blue: 0.00),
-                                     Color(red: 0.60, green: 0.00, blue: 0.50)],
-                            startPoint: .leading, endPoint: .trailing
-                        ),
-                        in: RoundedRectangle(cornerRadius: 10)
-                    )
-                    .shadow(color: Color(red: 1.00, green: 0.27, blue: 0.00).opacity(0.5), radius: 5)
+                    hpRow(m)
+
+                    Text("3 WAVES  /  PERKS  /  CHEST")
+                        .font(m.font(10, .regular))
+                        .foregroundStyle(Theme.dim)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+
+                    startButton(m)
+
+                    Text("HP regenerates over time and while sleeping")
+                        .font(m.font(10, .regular))
+                        .foregroundStyle(Theme.dim.opacity(0.7))
+                        .multilineTextAlignment(.center)
                 }
-                .buttonStyle(.plain)
-                .disabled(petVM.pet.isEgg || petVM.pet.isEvolutionEgg)
+                .padding(.horizontal, m.s(8))
+                .padding(.vertical, m.s(4))
             }
-            .padding(10)
         }
+        .background(Theme.bg.ignoresSafeArea())
+        .navigationTitle("Fight")
+        .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $showBattle) {
             if let vm = battleVM {
-                BattleView(battleVM: vm)
-                    .environmentObject(petVM)
-            }
-        }
-        .onAppear {
-            withAnimation(.easeInOut(duration: 2.5).repeatForever(autoreverses: true)) {
-                bgPulse = true
+                BattleView(vm: vm)
             }
         }
     }
 
-    // MARK: - Battle Prep Background
-    private var battlePrepBackground: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Color(red: 0.08, green: 0.02, blue: 0.18),
-                         Color(red: 0.02, green: 0.01, blue: 0.08)],
-                startPoint: .top, endPoint: .bottom
-            )
-            .ignoresSafeArea()
-
-            RadialGradient(
-                colors: [Color(red: 0.50, green: 0.00, blue: 0.20).opacity(bgPulse ? 0.18 : 0.06), .clear],
-                center: .center,
-                startRadius: 0,
-                endRadius: 100
-            )
-            .ignoresSafeArea()
+    private func hpRow(_ m: Metrics) -> some View {
+        let hp = petVM.pet.effectiveHP
+        let maxHP = petVM.pet.maxHP
+        return VStack(spacing: m.s(2)) {
+            FillBar(fraction: Double(hp) / Double(max(1, maxHP)), color: Theme.green, height: m.s(8))
+            Text("HP \(hp)/\(maxHP)")
+                .font(m.font(10, .regular))
+                .foregroundStyle(Theme.dim)
         }
+        .padding(.horizontal, m.s(10))
     }
 
-    // MARK: - Start AI Battle
-    private func startAIBattle() {
-        guard let opponent = petVM.randomOpponentSpecies() else { return }
-        let vm = BattleViewModel(petVM: petVM)
-        vm.startBattle(against: opponent)
-        battleVM   = vm
+    private func startButton(_ m: Metrics) -> some View {
+        let reason = blocker
+        return Button { start() } label: {
+            Text(reason ?? "START RUN")
+                .font(m.font(13))
+                .foregroundStyle(Theme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, minHeight: m.s(40))
+        }
+        .buttonStyle(PixelButtonStyle(fill: reason == nil ? Theme.red.opacity(0.7) : Theme.panel))
+        .disabled(reason != nil)
+        .opacity(reason == nil ? 1 : 0.6)
+    }
+
+    private func start() {
+        guard blocker == nil else { return }
+        battleVM = BattleViewModel(petVM: petVM, fx: fx)
         showBattle = true
     }
 }

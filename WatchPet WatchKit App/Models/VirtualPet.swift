@@ -85,7 +85,7 @@ struct VirtualPet: Codable {
     private var sickCounterThreshold: Int { 5 }
 
     // MARK: Battle HP helpers
-    var maxHP: Int { 50 + attributes.combat / 2 }
+    var maxHP: Int { 50 + [20, 35, 60][min(max(stage, 0), 2)] + attributes.combat / 2 }
     /// Current battle HP, defaulting to full when nil.
     var effectiveHP: Int { min(currentHP ?? maxHP, maxHP) }
 
