@@ -385,6 +385,622 @@
       "affinity": "wisdom"
     },
     {
+      "id": "child_ember",
+      "name": "Cindercat",
+      "stage": 1,
+      "spritePrefix": "child_ember",
+      "frameCount": 2,
+      "description": "A cat made of embers. It never sits still.",
+      "moves": [
+        {
+          "id": "scratch",
+          "name": "Scratch",
+          "basePower": 18,
+          "accuracy": 100,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "fire_0",
+          "name": "Ember",
+          "basePower": 22,
+          "accuracy": 92,
+          "attributeBoost": "athleticism"
+        },
+        {
+          "id": "fire_1",
+          "name": "Flame Lash",
+          "basePower": 28,
+          "accuracy": 88,
+          "attributeBoost": "athleticism"
+        }
+      ],
+      "affinity": "athleticism",
+      "color": "#FF7A2B"
+    },
+    {
+      "id": "child_thorn",
+      "name": "Thornback",
+      "stage": 1,
+      "spritePrefix": "child_thorn",
+      "frameCount": 2,
+      "description": "A bristling thorn-armored boar. Do not hug.",
+      "moves": [
+        {
+          "id": "scratch",
+          "name": "Scratch",
+          "basePower": 18,
+          "accuracy": 100,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "nature_0",
+          "name": "Vine Whip",
+          "basePower": 22,
+          "accuracy": 92,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "nature_1",
+          "name": "Thorn Strike",
+          "basePower": 28,
+          "accuracy": 88,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "combat",
+      "color": "#4FA84F"
+    },
+    {
+      "id": "child_bytebun",
+      "name": "Bytebun",
+      "stage": 1,
+      "spritePrefix": "child_bytebun",
+      "frameCount": 2,
+      "description": "A pocket robot bunny that hums in binary.",
+      "moves": [
+        {
+          "id": "scratch",
+          "name": "Scratch",
+          "basePower": 18,
+          "accuracy": 100,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "tech_0",
+          "name": "Zap",
+          "basePower": 22,
+          "accuracy": 92,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "tech_1",
+          "name": "Shock Pulse",
+          "basePower": 28,
+          "accuracy": 88,
+          "attributeBoost": "cuteness"
+        }
+      ],
+      "affinity": "cuteness",
+      "color": "#CFE8FF"
+    },
+    {
+      "id": "child_gloomkit",
+      "name": "Gloomkit",
+      "stage": 1,
+      "spritePrefix": "child_gloomkit",
+      "frameCount": 2,
+      "description": "A shy shadow kitten that glows when petted.",
+      "moves": [
+        {
+          "id": "scratch",
+          "name": "Scratch",
+          "basePower": 18,
+          "accuracy": 100,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "shadow_0",
+          "name": "Glare",
+          "basePower": 22,
+          "accuracy": 92,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "shadow_1",
+          "name": "Shadow Claw",
+          "basePower": 28,
+          "accuracy": 88,
+          "attributeBoost": "cuteness"
+        }
+      ],
+      "affinity": "cuteness",
+      "color": "#3A2B5C"
+    },
+    {
+      "id": "adult_wyrm",
+      "name": "Emberwyrm",
+      "stage": 2,
+      "spritePrefix": "adult_wyrm",
+      "frameCount": 2,
+      "description": "A fire serpent that rides the heat of its own flight.",
+      "moves": [
+        {
+          "id": "fire_1",
+          "name": "Flame Lash",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "athleticism"
+        },
+        {
+          "id": "fire_2",
+          "name": "Inferno Breath",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "athleticism"
+        },
+        {
+          "id": "fire_3",
+          "name": "Meteor Crash",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "athleticism"
+        },
+        {
+          "id": "fire_0",
+          "name": "Ember",
+          "basePower": 24,
+          "accuracy": 100,
+          "attributeBoost": "athleticism"
+        }
+      ],
+      "affinity": "athleticism",
+      "color": "#FF5A2B"
+    },
+    {
+      "id": "adult_bloom",
+      "name": "Bloomqueen",
+      "stage": 2,
+      "spritePrefix": "adult_bloom",
+      "frameCount": 2,
+      "description": "Petals open wherever she walks. The air smells of spring.",
+      "moves": [
+        {
+          "id": "nature_1",
+          "name": "Thorn Strike",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "nature_2",
+          "name": "Leaf Storm",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "nature_3",
+          "name": "Solar Bloom",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "heal_nature",
+          "name": "Regrow",
+          "basePower": 0,
+          "accuracy": 100,
+          "attributeBoost": "cuteness",
+          "effect": "heal"
+        }
+      ],
+      "affinity": "cuteness",
+      "color": "#FF9ECF"
+    },
+    {
+      "id": "adult_nexus",
+      "name": "Nexus",
+      "stage": 2,
+      "spritePrefix": "adult_nexus",
+      "frameCount": 2,
+      "description": "A hovering mind of light that links every gadget around it.",
+      "moves": [
+        {
+          "id": "tech_1",
+          "name": "Shock Pulse",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "tech_2",
+          "name": "Overclock",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "tech_3",
+          "name": "Plasma Burst",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "guard_tech",
+          "name": "Barrier",
+          "basePower": 0,
+          "accuracy": 100,
+          "attributeBoost": "wisdom",
+          "effect": "guard"
+        }
+      ],
+      "affinity": "wisdom",
+      "color": "#6C8CFF"
+    },
+    {
+      "id": "adult_reaper",
+      "name": "Duskreaper",
+      "stage": 2,
+      "spritePrefix": "adult_reaper",
+      "frameCount": 2,
+      "description": "Arrives at dusk. Leaves nothing but quiet.",
+      "moves": [
+        {
+          "id": "shadow_1",
+          "name": "Shadow Claw",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "shadow_2",
+          "name": "Void Pulse",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "shadow_3",
+          "name": "Eclipse Beam",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "shadow_0",
+          "name": "Glare",
+          "basePower": 24,
+          "accuracy": 100,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "combat",
+      "color": "#2B2540"
+    },
+    {
+      "id": "adult_phoenix",
+      "name": "Phoenyx",
+      "stage": 2,
+      "spritePrefix": "adult_phoenix",
+      "frameCount": 2,
+      "description": "Reborn from its own ashes a little wiser each time.",
+      "moves": [
+        {
+          "id": "fire_1",
+          "name": "Flame Lash",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "fire_2",
+          "name": "Inferno Breath",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "fire_3",
+          "name": "Meteor Crash",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "fire_0",
+          "name": "Ember",
+          "basePower": 24,
+          "accuracy": 100,
+          "attributeBoost": "wisdom"
+        }
+      ],
+      "affinity": "wisdom",
+      "color": "#FFB347"
+    },
+    {
+      "id": "adult_magma",
+      "name": "Magmadon",
+      "stage": 2,
+      "spritePrefix": "adult_magma",
+      "frameCount": 2,
+      "description": "A living lava flow with a temper to match.",
+      "moves": [
+        {
+          "id": "fire_1",
+          "name": "Flame Lash",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "fire_2",
+          "name": "Inferno Breath",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "fire_3",
+          "name": "Meteor Crash",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "fire_0",
+          "name": "Ember",
+          "basePower": 24,
+          "accuracy": 100,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "combat",
+      "color": "#D9381E"
+    },
+    {
+      "id": "adult_briar",
+      "name": "Briarlord",
+      "stage": 2,
+      "spritePrefix": "adult_briar",
+      "frameCount": 2,
+      "description": "Armored in thorns, crowned in horns. The forest obeys.",
+      "moves": [
+        {
+          "id": "nature_1",
+          "name": "Thorn Strike",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "nature_2",
+          "name": "Leaf Storm",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "nature_3",
+          "name": "Solar Bloom",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "combat"
+        },
+        {
+          "id": "nature_0",
+          "name": "Vine Whip",
+          "basePower": 24,
+          "accuracy": 100,
+          "attributeBoost": "combat"
+        }
+      ],
+      "affinity": "combat",
+      "color": "#3E8E3E"
+    },
+    {
+      "id": "adult_elderoak",
+      "name": "Elderoak",
+      "stage": 2,
+      "spritePrefix": "adult_elderoak",
+      "frameCount": 2,
+      "description": "A walking tree older than the hills. It remembers everything.",
+      "moves": [
+        {
+          "id": "nature_1",
+          "name": "Thorn Strike",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "nature_2",
+          "name": "Leaf Storm",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "nature_3",
+          "name": "Solar Bloom",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "heal_nature",
+          "name": "Regrow",
+          "basePower": 0,
+          "accuracy": 100,
+          "attributeBoost": "wisdom",
+          "effect": "heal"
+        }
+      ],
+      "affinity": "wisdom",
+      "color": "#8B6B3E"
+    },
+    {
+      "id": "adult_mecha",
+      "name": "Mechabun",
+      "stage": 2,
+      "spritePrefix": "adult_mecha",
+      "frameCount": 2,
+      "description": "A giant robot bunny. Its hug cannon is set to cuddle.",
+      "moves": [
+        {
+          "id": "tech_1",
+          "name": "Shock Pulse",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "tech_2",
+          "name": "Overclock",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "tech_3",
+          "name": "Plasma Burst",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "tech_0",
+          "name": "Zap",
+          "basePower": 24,
+          "accuracy": 100,
+          "attributeBoost": "cuteness"
+        }
+      ],
+      "affinity": "cuteness",
+      "color": "#E8F0FF"
+    },
+    {
+      "id": "adult_glitch",
+      "name": "Glitchking",
+      "stage": 2,
+      "spritePrefix": "adult_glitch",
+      "frameCount": 2,
+      "description": "Flickers between frames. Always one step ahead of you.",
+      "moves": [
+        {
+          "id": "tech_1",
+          "name": "Shock Pulse",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "athleticism"
+        },
+        {
+          "id": "tech_2",
+          "name": "Overclock",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "athleticism"
+        },
+        {
+          "id": "tech_3",
+          "name": "Plasma Burst",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "athleticism"
+        },
+        {
+          "id": "tech_0",
+          "name": "Zap",
+          "basePower": 24,
+          "accuracy": 100,
+          "attributeBoost": "athleticism"
+        }
+      ],
+      "affinity": "athleticism",
+      "color": "#00FFB0"
+    },
+    {
+      "id": "adult_nightmare",
+      "name": "Nightfox",
+      "stage": 2,
+      "spritePrefix": "adult_nightmare",
+      "frameCount": 2,
+      "description": "Wears bad dreams like a scarf and somehow makes it adorable.",
+      "moves": [
+        {
+          "id": "shadow_1",
+          "name": "Shadow Claw",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "shadow_2",
+          "name": "Void Pulse",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "shadow_3",
+          "name": "Eclipse Beam",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "cuteness"
+        },
+        {
+          "id": "shadow_0",
+          "name": "Glare",
+          "basePower": 24,
+          "accuracy": 100,
+          "attributeBoost": "cuteness"
+        }
+      ],
+      "affinity": "cuteness",
+      "color": "#1B1033"
+    },
+    {
+      "id": "adult_umbra",
+      "name": "Umbraxis",
+      "stage": 2,
+      "spritePrefix": "adult_umbra",
+      "frameCount": 2,
+      "description": "A void scholar. Reads minds the way you read menus.",
+      "moves": [
+        {
+          "id": "shadow_1",
+          "name": "Shadow Claw",
+          "basePower": 38,
+          "accuracy": 90,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "shadow_2",
+          "name": "Void Pulse",
+          "basePower": 44,
+          "accuracy": 85,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "shadow_3",
+          "name": "Eclipse Beam",
+          "basePower": 50,
+          "accuracy": 80,
+          "attributeBoost": "wisdom"
+        },
+        {
+          "id": "guard_shadow",
+          "name": "Barrier",
+          "basePower": 0,
+          "accuracy": 100,
+          "attributeBoost": "wisdom",
+          "effect": "guard"
+        }
+      ],
+      "affinity": "wisdom",
+      "color": "#101030"
+    },
+    {
       "id": "slimeko",
       "name": "Slimeko",
       "stage": 3,
@@ -960,6 +1576,274 @@
         "minBattleWins": 10,
         "minHappiness": 65,
         "minTotalSteps": 3000
+      }
+    },
+    {
+      "fromSpeciesID": "baby_flame",
+      "toSpeciesID": "child_ember",
+      "priority": 15,
+      "condition": {
+        "minTimeInStageHours": 24,
+        "minHappiness": 50,
+        "minBattleWins": 3,
+        "minTotalSteps": 500,
+        "attributeThresholds": {
+          "athleticism": 15
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "baby_sprout",
+      "toSpeciesID": "child_thorn",
+      "priority": 15,
+      "condition": {
+        "minTimeInStageHours": 24,
+        "minHappiness": 50,
+        "minBattleWins": 3,
+        "minTotalSteps": 500,
+        "attributeThresholds": {
+          "combat": 15
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "baby_spark",
+      "toSpeciesID": "child_bytebun",
+      "priority": 15,
+      "condition": {
+        "minTimeInStageHours": 24,
+        "minHappiness": 50,
+        "minBattleWins": 3,
+        "minTotalSteps": 500,
+        "attributeThresholds": {
+          "cuteness": 15
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "baby_shadow",
+      "toSpeciesID": "child_gloomkit",
+      "priority": 15,
+      "condition": {
+        "minTimeInStageHours": 24,
+        "minHappiness": 50,
+        "minBattleWins": 3,
+        "minTotalSteps": 500,
+        "attributeThresholds": {
+          "cleanliness": 15
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_dragon",
+      "toSpeciesID": "adult_wyrm",
+      "priority": 25,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "athleticism": 35
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_flora",
+      "toSpeciesID": "adult_bloom",
+      "priority": 25,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "cuteness": 35
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_circuit",
+      "toSpeciesID": "adult_nexus",
+      "priority": 25,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "wisdom": 35
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_phantom",
+      "toSpeciesID": "adult_reaper",
+      "priority": 25,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "combat": 35
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_ember",
+      "toSpeciesID": "adult_inferno",
+      "priority": 10,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000
+      }
+    },
+    {
+      "fromSpeciesID": "child_ember",
+      "toSpeciesID": "adult_phoenix",
+      "priority": 25,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "wisdom": 30
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_ember",
+      "toSpeciesID": "adult_magma",
+      "priority": 20,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "combat": 30
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_thorn",
+      "toSpeciesID": "adult_gaia",
+      "priority": 10,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000
+      }
+    },
+    {
+      "fromSpeciesID": "child_thorn",
+      "toSpeciesID": "adult_briar",
+      "priority": 25,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "combat": 30
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_thorn",
+      "toSpeciesID": "adult_elderoak",
+      "priority": 20,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "wisdom": 30
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_bytebun",
+      "toSpeciesID": "adult_voltron",
+      "priority": 10,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000
+      }
+    },
+    {
+      "fromSpeciesID": "child_bytebun",
+      "toSpeciesID": "adult_mecha",
+      "priority": 25,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "cuteness": 30
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_bytebun",
+      "toSpeciesID": "adult_glitch",
+      "priority": 20,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "athleticism": 30
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_gloomkit",
+      "toSpeciesID": "adult_eclipse",
+      "priority": 10,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000
+      }
+    },
+    {
+      "fromSpeciesID": "child_gloomkit",
+      "toSpeciesID": "adult_nightmare",
+      "priority": 25,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "cuteness": 30
+        }
+      }
+    },
+    {
+      "fromSpeciesID": "child_gloomkit",
+      "toSpeciesID": "adult_umbra",
+      "priority": 20,
+      "condition": {
+        "minTimeInStageHours": 72,
+        "minBattleWins": 10,
+        "minHappiness": 65,
+        "minTotalSteps": 3000,
+        "attributeThresholds": {
+          "wisdom": 30
+        }
       }
     }
   ]
