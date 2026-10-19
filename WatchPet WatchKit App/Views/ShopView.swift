@@ -10,6 +10,7 @@ struct ShopView: View {
     @ObservedObject private var itemManager  = ItemManager.shared
     @ObservedObject private var storeManager = StoreManager.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.fx) private var fx
 
     @State private var selectedSection: ShopSection = .daily
     @State private var purchaseInProgress = false
@@ -43,6 +44,7 @@ struct ShopView: View {
             }
             .navigationTitle("Shop")
             .navigationBarTitleDisplayMode(.inline)
+            .overlay { FXOverlay() }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
@@ -364,6 +366,9 @@ struct ShopView: View {
     private func claimDailyCheckIn() {
         if let drop = itemManager.rollItemDrop(source: .dailyCheckIn) {
             itemManager.addItem(drop.id)
+            fx?.burst(.confetti, at: CGPoint(x: 0.5, y: 0.45), count: 22, spread: 1.3, life: 1.0)
+            fx?.float("\(drop.emoji)", at: CGPoint(x: 0.5, y: 0.35), size: 26, life: 1.2)
+            HapticManager.shared.playSuccess()
             showFeedback("Got \(drop.emoji) \(drop.name)!")
         }
     }
@@ -372,6 +377,9 @@ struct ShopView: View {
         guard itemManager.coins >= template.shopPriceCoins else { return }
         itemManager.coins -= template.shopPriceCoins
         itemManager.addItem(template.id)
+        fx?.burst(.coins, at: CGPoint(x: 0.5, y: 0.5), count: 16, spread: 1.2)
+        fx?.float("-\(template.shopPriceCoins)", at: CGPoint(x: 0.8, y: 0.15), color: .yellow, size: 14)
+        HapticManager.shared.playSuccess()
         showFeedback("Bought \(template.name)!")
     }
 

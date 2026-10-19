@@ -53,7 +53,6 @@ struct SeededRNG {
 
 // MARK: - FXCenter
 // One shared stage for juice: floating numbers, pixel bursts, screen shake, full-screen flashes.
-@MainActor
 final class FXCenter: ObservableObject {
     @Published private(set) var floaters: [Floater] = []
     @Published private(set) var bursts: [Burst] = []
@@ -66,8 +65,7 @@ final class FXCenter: ObservableObject {
     func float(_ text: String, at: CGPoint, color: Color = .white, size: CGFloat = 15, life: Double = 0.9) {
         let f = Floater(text: text, color: color, at: at, size: size, life: life)
         floaters.append(f)
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(life + 0.15))
+        DispatchQueue.main.asyncAfter(deadline: .now() + life + 0.15) { [weak self] in
             self?.floaters.removeAll { $0.id == f.id }
         }
     }
@@ -77,8 +75,7 @@ final class FXCenter: ObservableObject {
         let b = Burst(at: at, kind: kind, born: Date(), seed: UInt64.random(in: 0..<UInt64.max),
                       count: count, colors: colors ?? Self.defaultColors(kind), spread: spread, life: life)
         bursts.append(b)
-        Task { [weak self] in
-            try? await Task.sleep(for: .seconds(life + 0.1))
+        DispatchQueue.main.asyncAfter(deadline: .now() + life + 0.1) { [weak self] in
             self?.bursts.removeAll { $0.id == b.id }
         }
     }
@@ -91,8 +88,7 @@ final class FXCenter: ObservableObject {
     func flash(_ color: Color = .white, peak: Double = 0.7, duration: Double = 0.3) {
         flashColor = color
         flashOpacity = peak
-        Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(40))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { [weak self] in
             withAnimation(.easeOut(duration: duration)) { self?.flashOpacity = 0 }
         }
     }
@@ -339,6 +335,30 @@ private struct Sway: ViewModifier {
             content
                 .rotationEffect(.degrees(sin(t * 1.6 + phase) * degrees))
                 .offset(y: CGFloat(sin(t * 1.9 + phase)) * 1.5)
+        }
+    }
+}
+
+
+// MARK: - Optional FX access (for screens that may be shown outside the app's injected tree)
+private struct FXKey: EnvironmentKey {
+    static let defaultValue: FXCenter? = nil
+}
+
+extension EnvironmentValues {
+    var fx: FXCenter? {
+        get { self[FXKey.self] }
+        set { self[FXKey.self] = newValue }
+    }
+}
+
+/// Drop-in overlay: draws the shared FX layer when one is available.
+struct FXOverlay: View {
+    @Environment(\.fx) private var fx
+
+    var body: some View {
+        if let fx {
+            FXLayer(fx: fx)
         }
     }
 }

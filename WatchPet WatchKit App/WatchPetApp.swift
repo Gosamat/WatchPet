@@ -14,6 +14,7 @@ struct WatchPetApp: App {
             MainPetView()
                 .environmentObject(petVM)
                 .environmentObject(fx)
+                .environment(\.fx, fx)
                 .onAppear {
                     // Give the AppDelegate a reference so background tasks can update state.
                     appDelegate.petVM = petVM

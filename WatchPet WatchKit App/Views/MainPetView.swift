@@ -16,6 +16,7 @@ struct MainPetView: View {
 
     @EnvironmentObject var petVM: PetViewModel
     @ObservedObject private var cosmetics = CosmeticsManager.shared
+    @Environment(\.fx) private var fx
     @State private var showCareMenu     = false
     @State private var showStats        = false
     @State private var navigateToBattle = false
@@ -77,13 +78,16 @@ struct MainPetView: View {
                     .padding(.top, 2)
                 }
                 .padding(.horizontal, 2)
+                .watchFit()
+
+                FXOverlay()
             }
             .navigationDestination(isPresented: $navigateToBattle) {
                 BattleSetupView()
                     .environmentObject(petVM)
             }
             .sheet(isPresented: $showCareMenu) {
-                CareMenuView().environmentObject(petVM)
+                CareMenuView().environmentObject(petVM).environment(\.fx, fx)
             }
             .sheet(isPresented: $showStats) {
                 StatsView().environmentObject(petVM)
@@ -92,7 +96,7 @@ struct MainPetView: View {
                 get: { petVM.pendingEvolution != nil && !petVM.isEvolving },
                 set: { _ in }
             )) {
-                EvolutionView().environmentObject(petVM)
+                EvolutionView().environmentObject(petVM).environment(\.fx, fx)
             }
             .sheet(isPresented: $petVM.showPaywall) {
                 PaywallView().environmentObject(petVM)
@@ -100,6 +104,30 @@ struct MainPetView: View {
         }
         .onAppear { petVM.onAppear() }
         .onDisappear { petVM.onDisappear() }
+        // ── Game feel: reactions to what just happened ───────────────────────
+        .onChange(of: petVM.shakeProgress) { _, p in
+            if p > 0 { eggShakeFX() }
+        }
+        .onChange(of: petVM.pet.isEgg) { was, now in
+            if was && !now { celebrate(title: "HATCHED!") }
+        }
+        .onChange(of: petVM.pet.isEvolutionEgg) { was, now in
+            if was && !now { celebrate(title: "EVOLVED!") }
+        }
+        .onChange(of: petVM.pet.hunger)           { old, new in statPop(old, new, .neonOrange) }
+        .onChange(of: petVM.pet.happiness)        { old, new in statPop(old, new, .goldYellow) }
+        .onChange(of: petVM.pet.cleanlinessScore) { old, new in statPop(old, new, .accentBlue) }
+        .onChange(of: petVM.pet.health)           { old, new in statPop(old, new, .neonGreen) }
+        .onChange(of: petVM.pet.isSick) { was, now in
+            if !was && now {
+                fx?.float("SICK!", at: CGPoint(x: 0.5, y: 0.3), color: .neonGreen, size: 15)
+                fx?.shakeScreen()
+                HapticManager.shared.playNotification()
+            } else if was && !now {
+                fx?.float("CURED!", at: CGPoint(x: 0.5, y: 0.3), color: .neonGreen, size: 15)
+                fx?.burst(.sparkles, at: CGPoint(x: 0.5, y: 0.4), colors: [.neonGreen, .white], count: 14)
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .fullGameUnlocked)) { _ in
             petVM.onFullGamePurchased()
         }
@@ -110,6 +138,32 @@ struct MainPetView: View {
             guard !petVM.pet.isEgg, !petVM.pet.isEvolutionEgg else { return }
             petVM.handleCrownRotation(delta: 0.5)
         }
+    }
+
+    // MARK: - Effects
+    /// Floating "+N" and sparkles when a care stat jumps up (decay and trickle gains are ignored).
+    private func statPop(_ old: Int, _ new: Int, _ color: Color) {
+        let delta = new - old
+        guard delta >= 3, !petVM.pet.isEgg, !petVM.pet.isEvolutionEgg else { return }
+        fx?.float("+\(delta)", at: CGPoint(x: 0.5, y: 0.32), color: color, size: 15)
+        fx?.burst(.sparkles, at: CGPoint(x: 0.5, y: 0.40), colors: [color, .white], count: 8)
+    }
+
+    /// Every shake of the watch cracks the egg a little: jolt the screen, spit dust, buzz.
+    private func eggShakeFX() {
+        fx?.shakeScreen()
+        fx?.burst(.dust, at: CGPoint(x: 0.5, y: 0.42), count: 10)
+        fx?.float("CRACK!", at: CGPoint(x: 0.5, y: 0.30), color: .goldYellow, size: 14)
+        HapticManager.shared.playClick()
+    }
+
+    /// Hatch / evolve payoff: white-out flash, confetti, fanfare.
+    private func celebrate(title: String) {
+        fx?.flash(.white, peak: 1.0, duration: 0.7)
+        fx?.burst(.confetti, at: CGPoint(x: 0.5, y: 0.42), count: 34, spread: 1.5, life: 1.2)
+        fx?.burst(.sparkles, at: CGPoint(x: 0.5, y: 0.42), count: 18, spread: 1.2, life: 1.0)
+        fx?.float(title, at: CGPoint(x: 0.5, y: 0.25), color: .goldYellow, size: 18, life: 1.4)
+        HapticManager.shared.playSuccess()
     }
 
     // MARK: - Gradients

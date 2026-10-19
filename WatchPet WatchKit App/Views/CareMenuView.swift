@@ -5,6 +5,7 @@ struct CareMenuView: View {
 
     @EnvironmentObject var petVM: PetViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.fx) private var fx
 
     @State private var lastAction: String? = nil
     @State private var pulseIndex: Int?    = nil
@@ -43,8 +44,7 @@ struct CareMenuView: View {
                         glowColor: Color(red: 1.00, green: 0.55, blue: 0.00),
                         isPulsing: pulseIndex == 0
                     ) {
-                        petVM.feed()
-                        flash("Yum!")
+                        care(.crumbs, \.hunger, .orange, "Yum!") { petVM.feed() }
                     }
 
                     CareActionCard(
@@ -59,8 +59,7 @@ struct CareMenuView: View {
                         glowColor: Color(red: 1.00, green: 0.84, blue: 0.00),
                         isPulsing: pulseIndex == 1
                     ) {
-                        petVM.play()
-                        flash("Wheee!")
+                        care(.sparkles, \.happiness, .yellow, "Wheee!") { petVM.play() }
                     }
 
                     CareActionCard(
@@ -75,8 +74,7 @@ struct CareMenuView: View {
                         glowColor: Color(red: 0.00, green: 0.83, blue: 1.00),
                         isPulsing: pulseIndex == 2
                     ) {
-                        petVM.clean()
-                        flash("Squeaky!")
+                        care(.bubbles, \.cleanlinessScore, .cyan, "Squeaky!") { petVM.clean() }
                     }
 
                     CareActionCard(
@@ -91,8 +89,7 @@ struct CareMenuView: View {
                         glowColor: Color(red: 0.61, green: 0.35, blue: 0.95),
                         isPulsing: pulseIndex == 3
                     ) {
-                        petVM.sleep()
-                        flash("Zzz…")
+                        care(.dust, \.health, .purple, "Zzz…") { petVM.sleep() }
                     }
                 }
 
@@ -111,11 +108,28 @@ struct CareMenuView: View {
                 }
             }
             .padding(8)
+            .watchFit()
+
+            FXOverlay()
         }
         .onAppear { computePulseIndex() }
     }
 
     // MARK: - Helpers
+    /// Runs a care action and plays its payoff: particles, a floating "+N", a stat-coloured pop.
+    private func care(_ burst: BurstKind, _ stat: KeyPath<VirtualPet, Int>, _ color: Color,
+                      _ message: String, _ action: () -> Void) {
+        let before = petVM.pet[keyPath: stat]
+        action()
+        let delta = petVM.pet[keyPath: stat] - before
+        fx?.burst(burst, at: CGPoint(x: 0.5, y: 0.45), count: 18, spread: 1.2)
+        if delta > 0 {
+            fx?.float("+\(delta)", at: CGPoint(x: 0.5, y: 0.30), color: color, size: 22)
+        }
+        fx?.flash(color, peak: 0.18, duration: 0.3)
+        flash(message)
+    }
+
     private func flash(_ message: String) {
         withAnimation(.spring(response: 0.3)) { lastAction = message }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
@@ -148,9 +162,10 @@ private struct CareActionCard: View {
     let action:    () -> Void
 
     @State private var borderPulse = false
+    @State private var taps = 0
 
     var body: some View {
-        Button(action: action) {
+        Button(action: { taps += 1; action() }) {
             VStack(spacing: 3) {
                 Text(icon).font(.system(size: 24))
                 Text(label)
@@ -176,6 +191,7 @@ private struct CareActionCard: View {
             }
         }
         .buttonStyle(.plain)
+        .juice(trigger: taps, scale: 1.18, tilt: 4)
         .onAppear {
             if isPulsing {
                 withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) {

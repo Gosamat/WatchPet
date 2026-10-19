@@ -114,6 +114,29 @@ struct Responsive<Content: View>: View {
     }
 }
 
+/// Keeps a hand-laid screen looking the way it was designed on every watch size.
+/// The content is laid out in a frame of `screen size / scale` and scaled back to the screen, so it always
+/// fills the display exactly and a 38mm and a 49mm watch see the same proportions.
+struct WatchFit: ViewModifier {
+    var refW: CGFloat = 176
+    var refH: CGFloat = 205
+
+    func body(content: Content) -> some View {
+        GeometryReader { geo in
+            let raw = min(geo.size.width / refW, geo.size.height / refH)
+            let scale = min(max(raw, 0.7), 1.3)
+            content
+                .frame(width: geo.size.width / scale, height: geo.size.height / scale)
+                .scaleEffect(scale, anchor: .center)
+                .frame(width: geo.size.width, height: geo.size.height)
+        }
+    }
+}
+
+extension View {
+    func watchFit() -> some View { modifier(WatchFit()) }
+}
+
 /// Fits content when it can, scrolls (Digital Crown) when the watch is too small.
 struct FitScroll<Content: View>: View {
     @ViewBuilder var content: () -> Content
