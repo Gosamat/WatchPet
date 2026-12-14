@@ -17,7 +17,7 @@ Sizes: **S** under 2h, **M** half a day, **L** multi-day. Owner column: **Agent*
 ## Known state
 
 - Never compiled in Xcode. README says "written without a Swift toolchain". Expect compile fixes.
-- No `.xcodeproj`, `Info.plist`, StoreKit config, widget/iOS entitlements or app icon images in the repo.
+- No `.xcodeproj`, `Info.plist`, StoreKit config or widget/iOS entitlements in the repo. See [launch gates](LAUNCH_CHECKLIST.md) for current graphics and companion status.
 - Only `Models/` (Foundation-only) is compiled by tests. Views, managers, HealthKit, StoreKit and widgets are not.
 
 ## To ship v1, by priority
@@ -30,7 +30,7 @@ Sizes: **S** under 2h, **M** half a day, **L** multi-day. Owner column: **Agent*
 | 4 | Add `PrivacyInfo.xcprivacy` (drafted at `WatchPet WatchKit App/PrivacyInfo.xcprivacy`) to watch app, widget and iOS targets. Confirm via Xcode "Generate Privacy Report" that no other required-reason API is used (including third-party SDKs: none today) | S | Agent drafted, Mac verifies |
 | 5 | Run on a real watch: HealthKit permission flow, pedometer, workout session, shake hatch, widgets, complication refresh, always-on dim view, small (40/41mm) and large (49mm) layouts | L | Mac + device |
 | 6 | StoreKit: create `com.watchpet.fullgame` (non-consumable, $3.99) and the 6 theme IDs in App Store Connect, add a local `.storekit` config, test buy, restore, ask-to-buy, refund. IDs are in `Managers/StoreManager.swift` | M | Owner + Mac |
-| 7 | App icon: `AppIcon.appiconset` lists no images. Needs 1024x1024 marketing icon (iOS and watchOS) | S | Owner (art) + Mac |
+| 7 | Verify both new 1024x1024 AppIcon sources, generated sizes and system masks | S | Owner + Mac |
 | 8 | App Store Connect metadata: privacy policy URL (required, HealthKit), support URL, age rating questionnaire (the new 2025+ version is required), DSA trader status for EU distribution, App Privacy "nutrition label" (declare Health & Fitness data if it leaves the device: it does not today), screenshots for watch and iPhone, description, review notes | M | Owner |
 | 9 | Review notes and demo path: the paywall blocks the first evolution (baby to child). Reviewer must be able to reach it and buy in sandbox. Say so in review notes. HealthKit data must not be used for ads or sold (guideline 5.1.3) | S | Owner |
 | 10 | Play-test battles and economy. Numbers were only tuned by Python simulation. Decay now truly runs at the intended rates (the old code dropped most of it), so check that a normal day feels fair: hunger -5/h, happiness -3/h, cleanliness -2/h | M | Mac + device |
