@@ -182,6 +182,7 @@ struct ShopView: View {
                             .padding(.horizontal, 12).frame(minHeight: 26)
                     }
                     .buttonStyle(PixelButtonStyle(fill: Theme.gold))
+                    restoreButton
                 }
                 Spacer()
             }
@@ -190,15 +191,24 @@ struct ShopView: View {
             ScrollView {
                 LazyVStack(spacing: 5) {
                     ForEach(storeManager.products) { product in iapRow(product) }
-                    Button { Task { await storeManager.restorePurchases() } } label: {
-                        Text("RESTORE PURCHASES").font(.label(9)).foregroundStyle(Theme.dim)
-                            .frame(maxWidth: .infinity, minHeight: 24)
-                    }
-                    .buttonStyle(.plain)
+                    restoreButton
                 }
                 .padding(.horizontal, 6).padding(.bottom, 10)
             }
         }
+    }
+
+    private var restoreButton: some View {
+        Button {
+            Task {
+                await storeManager.restorePurchases()
+                showFeedback(storeManager.lastPurchaseError ?? "PURCHASES RESTORED")
+            }
+        } label: {
+            Text("RESTORE PURCHASES").font(.label(9)).foregroundStyle(Theme.dim)
+                .frame(maxWidth: .infinity, minHeight: 30)
+        }
+        .buttonStyle(.plain)
     }
 
     private func iapRow(_ product: Product) -> some View {

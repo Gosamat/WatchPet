@@ -81,7 +81,7 @@ struct VirtualPet: Codable {
     var hatchThreshold: Int = 2
     /// True when an evolution has been triggered and the pet is in its between-stage egg form.
     var isEvolutionEgg: Bool = false
-    /// Shake count toward cracking the evolution egg (threshold is 15).
+    /// Progress toward cracking the evolution egg via shake or tap.
     var evolutionEggShakeCount: Int = 0
     /// The speciesID to apply once the evolution egg cracks.
     var pendingEvolutionSpeciesID: String? = nil

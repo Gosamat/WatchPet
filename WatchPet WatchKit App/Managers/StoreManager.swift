@@ -17,6 +17,8 @@ final class StoreManager: ObservableObject {
     @Published var purchasedProductIDs: Set<String> = []
     @Published var isLoadingProducts = false
     @Published var lastPurchaseError: String? = nil
+    @Published private(set) var entitlementsLoaded = false
+    private var refreshRevision = 0
 
     // MARK: - Product IDs (must match App Store Connect)
     enum ProductID {
@@ -51,13 +53,30 @@ final class StoreManager: ObservableObject {
     // MARK: - Init
     private init() {
         Task {
-            await loadProducts()
             await updatePurchasedProducts()
+            await loadProducts()
+        }
+        Task {
+            for await result in Transaction.updates {
+                guard case .verified(let transaction) = result else {
+                    lastPurchaseError = "Purchase update could not be verified."
+                    continue
+                }
+                guard ProductID.all.contains(transaction.productID) else { continue }
+                if transaction.revocationDate == nil {
+                    await handlePurchase(productID: transaction.productID)
+                    if !entitlementsLoaded { await updatePurchasedProducts() }
+                } else {
+                    await updatePurchasedProducts()
+                }
+                await transaction.finish()
+            }
         }
     }
 
     // MARK: - Product loading
     func loadProducts() async {
+        guard !isLoadingProducts else { return }
         isLoadingProducts = true
         defer { isLoadingProducts = false }
         do {
@@ -78,6 +97,12 @@ final class StoreManager: ObservableObject {
             case .success(let verification):
                 switch verification {
                 case .verified(let transaction):
+                    guard transaction.revocationDate == nil else {
+                        lastPurchaseError = "This purchase was revoked."
+                        await updatePurchasedProducts()
+                        await transaction.finish()
+                        return false
+                    }
                     await handlePurchase(productID: transaction.productID)
                     await transaction.finish()
                     return true
@@ -102,7 +127,9 @@ final class StoreManager: ObservableObject {
 
     // MARK: - Handle fulfilled purchase
     private func handlePurchase(productID: String) async {
-        purchasedProductIDs.insert(productID)
+        refreshRevision += 1
+        lastPurchaseError = nil
+        guard purchasedProductIDs.insert(productID).inserted else { return }
 
         switch productID {
         case ProductID.fullGameUnlock:
@@ -124,21 +151,35 @@ final class StoreManager: ObservableObject {
 
     // MARK: - Restore / entitlement refresh
     func updatePurchasedProducts() async {
+        refreshRevision += 1
+        let revision = refreshRevision
+        var owned = Set<String>()
         for await result in Transaction.currentEntitlements {
             if case .verified(let tx) = result, tx.revocationDate == nil {
-                purchasedProductIDs.insert(tx.productID)
+                owned.insert(tx.productID)
             }
+        }
+        guard refreshRevision == revision else { return }
+        let previouslyUnlocked = isFullGameUnlocked
+        purchasedProductIDs = owned
+        entitlementsLoaded = true
+        if !isThemeOwned(CosmeticsManager.shared.activeTheme.id) {
+            CosmeticsManager.shared.applyTheme("cyberpunk")
+        }
+        if !previouslyUnlocked && isFullGameUnlocked {
+            NotificationCenter.default.post(name: .fullGameUnlocked, object: nil)
         }
     }
 
     func restorePurchases() async {
+        lastPurchaseError = nil
         do { try await AppStore.sync() } catch {
             print("[StoreManager] Restore error: \(error)")
+            lastPurchaseError = "Restore failed. Try again."
+            return
         }
         await updatePurchasedProducts()
-        if isFullGameUnlocked {
-            NotificationCenter.default.post(name: .fullGameUnlocked, object: nil)
-        }
+        if purchasedProductIDs.isEmpty { lastPurchaseError = "No purchases to restore." }
     }
 }
 

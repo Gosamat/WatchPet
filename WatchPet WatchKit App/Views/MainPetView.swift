@@ -35,6 +35,7 @@ struct MainPetView: View {
     @ObservedObject private var motion    = MotionManager.shared
     @ObservedObject private var activity  = ActivityManager.shared
     @ObservedObject private var daily     = DailyManager.shared
+    @ObservedObject private var store     = StoreManager.shared
     @ObservedObject private var workout   = WorkoutManager.shared
     @Environment(\.fx) private var fx
     @Environment(\.isLuminanceReduced) private var dimmed
@@ -110,6 +111,9 @@ struct MainPetView: View {
             } else if phase == .background && !workout.isActive {
                 motion.stopPedometer()
             }
+        }
+        .onChange(of: store.entitlementsLoaded) { _, loaded in
+            if loaded { petVM.checkEvolution() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .fullGameUnlocked)) { _ in
             petVM.onFullGamePurchased()

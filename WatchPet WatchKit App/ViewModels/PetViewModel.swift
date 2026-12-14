@@ -290,7 +290,7 @@ final class PetViewModel: ObservableObject {
     private var evolutionBlockedForPaywall: Bool = false
 
     // MARK: - Evolution
-    private func checkEvolution() {
+    func checkEvolution() {
         guard !isEvolving, !pet.isEgg, !pet.isEvolutionEgg, !pet.hasRunAway else { return }
 
         #if DEBUG
@@ -312,6 +312,7 @@ final class PetViewModel: ObservableObject {
            evolutionTree.species(for: path.toSpeciesID)?.stage == 1,
            !StoreManager.shared.isFullGameUnlocked {
             pendingEvolution = nil
+            guard StoreManager.shared.entitlementsLoaded else { return }
             if !evolutionBlockedForPaywall {
                 evolutionBlockedForPaywall = true
                 showPaywall = true
@@ -340,6 +341,12 @@ final class PetViewModel: ObservableObject {
     /// that the player cracks open by shaking the watch.
     func triggerEvolution() {
         guard let path = pendingEvolution else { return }
+        if evolutionTree.species(for: path.toSpeciesID)?.stage == 1, !StoreManager.shared.isFullGameUnlocked {
+            #if !DEBUG
+            checkEvolution()
+            return
+            #endif
+        }
         isEvolving = true
         pendingEvolution = nil
 
