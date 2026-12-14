@@ -7,7 +7,7 @@ Sizes: **S** under 2h, **M** half a day, **L** multi-day. Owner column: **Agent*
 
 - Watch game loop: egg, hatch by shaking, care (feed/play/clean/sleep/medicine), decay, sickness, evolution, run-away.
 - Roster: 38 species (4 baby, 8 child, 16 adult, 10 wild), affinity ring, attribute-driven branches. Data in `Assets/EvolutionData.json`, built by `Tools/`.
-- Battles: arena, wild encounters, chests, nearby battles (iPhone companion).
+- Battles: arena, wild encounters and chests. Nearby transport excluded from launch.
 - Sensors: steps, floors, heart rate, workouts (Train), tilt, shake. Activity rings and daily rewards (Today).
 - Items, coin shop, daily food, StoreKit 2 full-game unlock and 6 themes, widgets/complications, iPhone companion.
 - "Pixel Console" design system on every watch screen (this branch finished Stats, Shop, Items, Paywall and the new Run-away screen).
@@ -16,15 +16,15 @@ Sizes: **S** under 2h, **M** half a day, **L** multi-day. Owner column: **Agent*
 
 ## Known state
 
-- Never compiled in Xcode. README says "written without a Swift toolchain". Expect compile fixes.
-- No `.xcodeproj`, `Info.plist`, StoreKit config or widget/iOS entitlements in the repo. See [launch gates](LAUNCH_CHECKLIST.md) for current graphics and companion status.
+- No Xcode build yet. Expect compile fixes.
+- XcodeGen defines all three targets and generates plists. StoreKit catalog, signing and device validation remain open. See [launch gates](LAUNCH_CHECKLIST.md).
 - Only `Models/` (Foundation-only) is compiled by tests. Views, managers, HealthKit, StoreKit and widgets are not.
 
 ## To ship v1, by priority
 
 | # | Item | Size | Who |
 |---|------|------|-----|
-| 1 | Create or restore the Xcode project, add every target and file (README "Xcode checklist", plus new files `Support/PixelTabs.swift`, `Support/ItemIcons.swift`, `Models/DailyCheckIn.swift`, `Views/RunAwayView.swift`). Build with **Xcode 26 / watchOS 26 SDK** and fix compile errors | L | Mac |
+| 1 | Generate project per README, verify target membership, build with **Xcode 26 / watchOS 26 SDK** and fix compile errors | L | Mac |
 | 2 | Signing: Apple Developer team, bundle IDs for iOS app, watch app, widget extension, App Group `group.com.watchpet.app` on all three | M | Owner + Mac |
 | 3 | Info.plist strings: `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription`, `NSMotionUsageDescription`. Capabilities: HealthKit (+ background delivery), Background Modes > Workout processing. Wording must match real use (steps, floors, heart rate, saving workouts) | S | Mac |
 | 4 | Add `PrivacyInfo.xcprivacy` (drafted at `WatchPet WatchKit App/PrivacyInfo.xcprivacy`) to watch app, widget and iOS targets. Confirm via Xcode "Generate Privacy Report" that no other required-reason API is used (including third-party SDKs: none today) | S | Agent drafted, Mac verifies |

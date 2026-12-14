@@ -1,10 +1,10 @@
 # Owner verification list
 
-Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` logic was tested (32 XCTest cases, Windows, `Tools/swift-test.ps1`). Check each item below on a Mac and a real watch.
+Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` logic was tested (37 XCTest cases, Windows, `Tools/swift-test.ps1`). Check each item below on a Mac and a real watch.
 
 ## Build
 
-- [ ] Whole project compiles under Xcode 26. New files must be added to the watch target: `Support/PixelTabs.swift`, `Support/ItemIcons.swift`, `Models/DailyCheckIn.swift`, `Views/RunAwayView.swift`.
+- [ ] Whole project compiles under Xcode 26. Confirm generated watch target includes `Support/PixelTabs.swift`, `Support/ItemIcons.swift`, `Models/DailyCheckIn.swift`, `Views/RunAwayView.swift`.
 - [ ] `PetViewModel.swift` now imports WatchKit (for `WKApplication`). Confirm no ambiguity.
 - [ ] `PaywallView` uses the two-parameter `onChange(of:) { _, new in }`, needs watchOS 10+. Check the deployment target.
 - [ ] `VirtualPet.swift` is shared with the widget target. It gained `DecayCarry`, `decayCarry` and `newEgg`. Confirm the widget still builds.
@@ -40,7 +40,7 @@ Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` 
 
 ## Launch polish
 
-- [ ] Follow [launch gates](LAUNCH_CHECKLIST.md) in Release. Restore iOS entry point. Include `Config/Brand.xcconfig` for all targets, confirm current name in widget gallery. Check generic evolution notification and Siri intent descriptions.
+- [ ] Follow [launch gates](LAUNCH_CHECKLIST.md) in Release. Verify iOS entry point and `Config/Brand.xcconfig` for all targets, confirm current name in widget gallery. Check generic evolution notification and Siri intent descriptions.
 - [ ] Share `Views/PixelSpriteView.swift` and `Sprites.xcassets` with iPhone and widget. Verify Home navigation, VO meters, reduced sprite motion, every widget slot, egg masking on wrist down and in widgets, and disabled care states.
 - [ ] Test phone empty sync, cards/detail, run-away guidance, Settings version and HTTPS `PrivacyPolicyURL` key. Confirm watch checkout path, missing-price retry, unlock and restore. Check [store draft](APPSTORE.md) against release behavior.
 
@@ -51,6 +51,24 @@ Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` 
 - [ ] Open Today with completed rings. Claim in different orders, tap twice, dismiss the card and check totals 10/30/60. Check coins unchanged from original payouts, sleep excluded, foil only at 60. Kill/reopen and cross local midnight with Today visible. Yesterday's readings must not pay again.
 - [ ] Turn on Score sounds under Today. Compare each claim and arena chips/multiplier/impact with sound off, Bluetooth disconnected, other audio playing, silent mode and haptics disabled. No loud override, stuck playback or trailing effects after abandoning a battle.
 - [ ] Win a wave. Rotate Crown to all three cards on small and large screens. Check highlight follows, tap to choose once, press then drag away to cancel, Home happiness unchanged. Check boss and rare item edges without obscured labels. Repeat with Reduce Motion, wrist down and VoiceOver. Profile 10 minutes with Instruments Energy Log.
+
+## Platform sign-off
+
+On a Mac with Xcode 26 and XcodeGen, run from repository root:
+
+```sh
+xcodegen generate
+xcodebuild -project WatchPet.xcodeproj -scheme PetWatch -configuration Release -destination 'generic/platform=watchOS Simulator' CODE_SIGNING_ALLOWED=NO build
+xcodebuild -project WatchPet.xcodeproj -scheme Companion -configuration Release -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+```
+
+- [ ] Inspect target memberships, deployment versions, generated plists and embedded watch app/widget. Set actual team, IDs, `PET_PRIVACY_URL`, watch HealthKit and workout processing, shared watch/widget group. Archive signed Companion, validate and generate privacy report. Inspect both policy links, launch background, version and App Shortcuts extraction log.
+- [ ] Fresh install: deny Health and Motion separately. Hatch via taps, perform care, open Today, confirm no false reward. Grant Health via Settings, reopen, walk through 200 steps over multiple refreshes, verify speed once, no repeated gains after relaunch. Cross midnight. Compare overlapping sleep sources in Health with Today. For a trail find, Skip or collect once, or visit arena. Verify no alert over active battle.
+- [ ] Start a walk, lower wrist, return, finish after one minute. Compare Health workout, duration, distance, calories and zones. Repeat with running, denied writes and interrupted session. Check no orphan session, double reward or reward after save failure. Confirm cadence still works back on Home.
+- [ ] More > Pet alerts: no launch prompt, enable and accept. Near 18:00 local time verify one evening alert, tap In one hour and check one follow-up. Open pet, disable alerts and verify cancellation. Reinstall and deny alerts, expect settings guidance. Verify evolution and new-species alerts only while enabled.
+- [ ] On the watch use Shortcuts and Siri with “Feed my pet in [app name]”, “Play with my pet in [app name]” and “Clean my pet in [app name]”. Repeat via Smart Stack. Check one state change, no care during eggs/run-away, relaunch persists, widget and paired phone agree. Trigger background refresh after a widget action, verify no rollback.
+- [ ] Close phone app, save on watch with phone offline, reconnect and reopen phone. Verify latest context, timestamp and no old message rollback. Switch paired watches and check old pet clears. Inspect payload in debugger: no step, heart rate, sleep or workout fields. Use a disposable simulator to remove roster from a test bundle or corrupt save data, verify error and original bytes unchanged.
+- [ ] Sandbox: approve a pending transaction outside the app. Verify unlock without repurchase. Revoke theme, check fallback and lock. Revoke Full Game before confirmation, verify evolution blocked. Disable store network and check restore feedback. Try an empty catalog, reinstall and restore using same sandbox account.
 
 ## Review fixes (Codex review on PR 1, both in code that predates this branch)
 
