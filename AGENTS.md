@@ -49,6 +49,6 @@ Every change that needs owner verification must be added to `docs/OWNER_VERIFY.m
 
 ## Memory
 
-- Obsidian vault "The Brain" at `C:\Users\gonca\Documents\The Brain` is long-term memory for all ventures. This project's hub: `Ventures\Apps - WatchPet\` with `Hub.md` (status, goals, repo link), `Decisions.md` (dated ADR-style log: date, decision, why, alternatives), `Initiatives.md` (active and planned, owner, status), `Log.md` (short dated session notes).
+- Obsidian vault "Brain" at `C:\Users\gonca\Documents\obsidian Brain\Brain` is long-term memory for all ventures. This project's hub: `Ventures\Apps - WatchPet\` with `Hub.md` (status, goals, repo link), `Decisions.md` (dated ADR-style log: date, decision, why, alternatives), `Initiatives.md` (active and planned, owner, status), `Log.md` (short dated session notes).
 - Before non-trivial work, read `Hub.md` and `Decisions.md`. After finishing, append a dated line to `Log.md`, and to `Decisions.md` when a decision was made. Never store secrets.
 - Repo docs (`README.md`, `docs/`) stay the source of truth for code architecture. The vault records why, decisions and initiatives, and links here.
