@@ -65,7 +65,6 @@ final class StoreManager: ObservableObject {
                 guard ProductID.all.contains(transaction.productID) else { continue }
                 if transaction.revocationDate == nil {
                     await handlePurchase(productID: transaction.productID)
-                    if !entitlementsLoaded { await updatePurchasedProducts() }
                 } else {
                     await updatePurchasedProducts()
                 }
@@ -129,7 +128,10 @@ final class StoreManager: ObservableObject {
     private func handlePurchase(productID: String) async {
         refreshRevision += 1
         lastPurchaseError = nil
-        guard purchasedProductIDs.insert(productID).inserted else { return }
+        guard purchasedProductIDs.insert(productID).inserted else {
+            await updatePurchasedProducts()
+            return
+        }
 
         switch productID {
         case ProductID.fullGameUnlock:
@@ -147,6 +149,7 @@ final class StoreManager: ObservableObject {
         default:
             print("[StoreManager] Unhandled productID: \(productID)")
         }
+        await updatePurchasedProducts()
     }
 
     // MARK: - Restore / entitlement refresh
