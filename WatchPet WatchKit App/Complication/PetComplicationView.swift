@@ -47,19 +47,20 @@ struct PetEntry: TimelineEntry {
     let hpFraction:   Double
     let petName:      String
     let spritePrefix: String
-    let frameCount:   Int
     let mood:         PetMood
     let isSick:       Bool
     let isEgg:        Bool
+    let hasRunAway:   Bool
 
     /// Anything the pet needs right now: this is what the Smart Stack uses to decide when to show us.
     var needsAttention: Bool {
-        isSick || hunger < 30 || happiness < 30 || cleanliness < 25
+        !hasRunAway && !isEgg && (isSick || hunger < 30 || happiness < 30 || cleanliness < 25)
     }
 
     /// The most urgent need, for inline text and the action widget.
     var urgent: String {
-        if isEgg { return "Egg" }
+        if hasRunAway { return "Ran away" }
+        if isEgg { return "Shake" }
         if isSick { return "Sick" }
         if hunger < 30 { return "Hungry" }
         if happiness < 30 { return "Sad" }
@@ -74,6 +75,8 @@ struct PetEntry: TimelineEntry {
     static func make(from pet: VirtualPet, date: Date) -> PetEntry {
         let tree = EvolutionTree.load()
         let species = tree.species(for: pet.speciesID)
+        let isEgg = pet.isEgg || pet.isEvolutionEgg
+        let eggPrefix = pet.isEvolutionEgg ? "egg_evolution" : "egg_normal"
         return PetEntry(
             date:         date,
             wellness:     pet.wellness,
@@ -82,19 +85,19 @@ struct PetEntry: TimelineEntry {
             health:       pet.health,
             cleanliness:  pet.cleanlinessScore,
             hpFraction:   Double(pet.effectiveHP) / Double(max(1, pet.maxHP)),
-            petName:      species?.name ?? "???",
-            spritePrefix: species?.spritePrefix ?? "baby_flame",
-            frameCount:   species?.frameCount ?? 2,
+            petName:      isEgg ? "Egg" : (species?.name ?? "???"),
+            spritePrefix: isEgg ? eggPrefix : (species?.spritePrefix ?? "baby_flame"),
             mood:         PetMood(pet: pet),
             isSick:       pet.isSick,
-            isEgg:        pet.isEgg || pet.isEvolutionEgg
+            isEgg:        isEgg,
+            hasRunAway:   pet.hasRunAway
         )
     }
 
     static let placeholder = PetEntry(
         date: Date(), wellness: 80, hunger: 70, happiness: 75, health: 90, cleanliness: 80,
-        hpFraction: 0.8, petName: "Flameling", spritePrefix: "baby_flame", frameCount: 2,
-        mood: .happy, isSick: false, isEgg: false)
+        hpFraction: 0.8, petName: "Flameling", spritePrefix: "baby_flame",
+        mood: .happy, isSick: false, isEgg: false, hasRunAway: false)
 }
 
 // MARK: - PetComplicationProvider
