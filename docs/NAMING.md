@@ -1,4 +1,41 @@
-# TOKIBOO | owner decision, 2026-12-14
+# DIALSPROUT | owner choice screened 2026-12-14
+
+**Rename on hold.** [Dial Sprout](https://dialsprout.com/) markets missed-call
+recovery software for local businesses. The exact `.com` is in use, not parked.
+Its name matches the proposed spelling after removing the space. Different
+market from a wrist pet, but existing commercial use warrants owner review.
+No display, signing, listing or art change. Neither name is cleared for launch.
+
+## Store and trademark checks
+
+Apple software searches (limit 200) found neither spelling even within longer
+titles after removing punctuation and spaces and ignoring case. Counts below
+are returned titles, **not** matches. TrademarkElite is a third-party US index.
+
+| Query | US | PT | UK | TrademarkElite similar marks | Bing |
+|---|---:|---:|---:|---:|---|
+| Dialsprout | [110](https://itunes.apple.com/search?country=us&entity=software&term=Dialsprout&limit=200) | [0](https://itunes.apple.com/search?country=pt&entity=software&term=Dialsprout&limit=200) | [103](https://itunes.apple.com/search?country=gb&entity=software&term=Dialsprout&limit=200) | [0](https://www.trademarkelite.com/trademark/trademark-search.aspx?sw=Dialsprout) | [Quoted](https://www.bing.com/search?q=%22Dialsprout%22) |
+| Dialsprot | [79](https://itunes.apple.com/search?country=us&entity=software&term=Dialsprot&limit=200) | [0](https://itunes.apple.com/search?country=pt&entity=software&term=Dialsprot&limit=200) | [67](https://itunes.apple.com/search?country=gb&entity=software&term=Dialsprot&limit=200) | [0](https://www.trademarkelite.com/trademark/trademark-search.aspx?sw=Dialsprot) | [Quoted](https://www.bing.com/search?q=%22Dialsprot%22) |
+| Dial Sprout | [17](https://itunes.apple.com/search?country=us&entity=software&term=Dial+Sprout&limit=200) | [0](https://itunes.apple.com/search?country=pt&entity=software&term=Dial+Sprout&limit=200) | [17](https://itunes.apple.com/search?country=gb&entity=software&term=Dial+Sprout&limit=200) | [0](https://www.trademarkelite.com/trademark/trademark-search.aspx?sw=Dial+Sprout) | [Quoted](https://www.bing.com/search?q=%22Dial+Sprout%22) |
+
+Bing's first ten snippets per spelling missed the active business.
+[Justia](https://trademarks.justia.com/search?q=Dialsprout) and
+[Trademarkia](https://www.trademarkia.com/search/trademarks?query=Dialsprout)
+returned 403 for all three. No official register clearance or reservation.
+
+## Domains and handles
+
+“Dial Sprout” collapses to `dialsprout`. Also checked `dial-sprout` where
+hyphens are valid. A 404 is not evidence that a registration will succeed.
+Generic Instagram pages and blocked TikTok requests are inconclusive.
+
+| Stem | Verisign .com | Google .app | Instagram | TikTok | YouTube | GitHub |
+|---|---|---|---|---|---|---|
+| dialsprout | [Registered 2025-12-28](https://rdap.verisign.com/com/v1/domain/dialsprout.com) | [404](https://pubapi.registry.google/rdap/domain/dialsprout.app) | [Generic](https://www.instagram.com/dialsprout/) | [403](https://www.tiktok.com/@dialsprout) | [404](https://www.youtube.com/@dialsprout) | [404](https://github.com/dialsprout) |
+| dialsprot | [404](https://rdap.verisign.com/com/v1/domain/dialsprot.com) | [404](https://pubapi.registry.google/rdap/domain/dialsprot.app) | [Generic](https://www.instagram.com/dialsprot/) | [403](https://www.tiktok.com/@dialsprot) | [404](https://www.youtube.com/@dialsprot) | [404](https://github.com/dialsprot) |
+| dial-sprout | [404](https://rdap.verisign.com/com/v1/domain/dial-sprout.com) | [404](https://pubapi.registry.google/rdap/domain/dial-sprout.app) | N/A | N/A | [404](https://www.youtube.com/@dial-sprout) | [404](https://github.com/dial-sprout) |
+
+## TOKIBOO | previous choice, still configured
 
 **Hold publication.** Owner chose TOKIBOO, without the “c”. An exact title
 already exists in the same category. Capitalization does not distinguish it.
