@@ -37,7 +37,7 @@ final class NotificationManager {
     func scheduleEvolutionReadyNotification(petName: String) {
         let content = UNMutableNotificationContent()
         content.title = "Evolution Ready! ✨"
-        content.body = "\(petName) is ready to evolve. Open WatchPet to trigger it!"
+        content.body = "\(petName) is ready to evolve. Open the app to begin!"
         content.sound = .default
 
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)

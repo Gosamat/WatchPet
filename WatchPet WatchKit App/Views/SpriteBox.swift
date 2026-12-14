@@ -15,6 +15,7 @@ struct SpriteBox: View {
     var side: CGFloat = 80
     var animated = true
     var silhouette = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var poseSuffix: String? {
         switch pose {
@@ -31,7 +32,7 @@ struct SpriteBox: View {
 
     var body: some View {
         Group {
-            if animated {
+            if animated && !reduceMotion {
                 TimelineView(.animation(minimumInterval: 1.0 / 15.0)) { tl in
                     let t = tl.date.timeIntervalSinceReferenceDate
                     art

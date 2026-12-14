@@ -47,19 +47,20 @@ struct PetEntry: TimelineEntry {
     let hpFraction:   Double
     let petName:      String
     let spritePrefix: String
-    let frameCount:   Int
     let mood:         PetMood
     let isSick:       Bool
     let isEgg:        Bool
+    let hasRunAway:   Bool
 
     /// Anything the pet needs right now: this is what the Smart Stack uses to decide when to show us.
     var needsAttention: Bool {
-        isSick || hunger < 30 || happiness < 30 || cleanliness < 25
+        !hasRunAway && !isEgg && (isSick || hunger < 30 || happiness < 30 || cleanliness < 25)
     }
 
     /// The most urgent need, for inline text and the action widget.
     var urgent: String {
-        if isEgg { return "Egg" }
+        if hasRunAway { return "Ran away" }
+        if isEgg { return "Shake" }
         if isSick { return "Sick" }
         if hunger < 30 { return "Hungry" }
         if happiness < 30 { return "Sad" }
@@ -74,6 +75,8 @@ struct PetEntry: TimelineEntry {
     static func make(from pet: VirtualPet, date: Date) -> PetEntry {
         let tree = EvolutionTree.load()
         let species = tree.species(for: pet.speciesID)
+        let isEgg = pet.isEgg || pet.isEvolutionEgg
+        let eggPrefix = pet.isEvolutionEgg ? "egg_evolution" : "egg_normal"
         return PetEntry(
             date:         date,
             wellness:     pet.wellness,
@@ -82,19 +85,19 @@ struct PetEntry: TimelineEntry {
             health:       pet.health,
             cleanliness:  pet.cleanlinessScore,
             hpFraction:   Double(pet.effectiveHP) / Double(max(1, pet.maxHP)),
-            petName:      species?.name ?? "???",
-            spritePrefix: species?.spritePrefix ?? "baby_flame",
-            frameCount:   species?.frameCount ?? 2,
+            petName:      isEgg ? "Egg" : (species?.name ?? "???"),
+            spritePrefix: isEgg ? eggPrefix : (species?.spritePrefix ?? "baby_flame"),
             mood:         PetMood(pet: pet),
             isSick:       pet.isSick,
-            isEgg:        pet.isEgg || pet.isEvolutionEgg
+            isEgg:        isEgg,
+            hasRunAway:   pet.hasRunAway
         )
     }
 
     static let placeholder = PetEntry(
         date: Date(), wellness: 80, hunger: 70, happiness: 75, health: 90, cleanliness: 80,
-        hpFraction: 0.8, petName: "Flameling", spritePrefix: "baby_flame", frameCount: 2,
-        mood: .happy, isSick: false, isEgg: false)
+        hpFraction: 0.8, petName: "Flameling", spritePrefix: "baby_flame",
+        mood: .happy, isSick: false, isEgg: false, hasRunAway: false)
 }
 
 // MARK: - PetComplicationProvider
@@ -143,11 +146,6 @@ struct PetComplicationEntryView: View {
         }
     }
 
-    private var sprite: some View {
-        PixelSpriteView(spritePrefix: entry.spritePrefix, frameCount: entry.frameCount,
-                        pixelSize: 2, isStatic: true)
-    }
-
     // MARK: - Circular
     // Wellness ring + sprite. A dot appears when the pet needs you.
     private var circularView: some View {
@@ -158,8 +156,7 @@ struct PetComplicationEntryView: View {
                 .trim(from: 0, to: CGFloat(entry.wellness) / 100)
                 .stroke(entry.mood.ringColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            sprite
-                .frame(width: 28, height: 28)
+            PixelSpriteView.portrait(entry.spritePrefix, side: 28)
             if entry.needsAttention {
                 Circle()
                     .fill(Color.red)
@@ -169,14 +166,16 @@ struct PetComplicationEntryView: View {
         }
         .padding(2)
         .widgetAccentable()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(entry.petName))
+        .accessibilityValue(Text("Wellness \(entry.wellness)%, \(entry.urgent)"))
     }
 
     // MARK: - Rectangular
     // Sprite | name + state | hunger and HP bars
     private var rectangularView: some View {
         HStack(spacing: 6) {
-            sprite
-                .frame(width: 30, height: 30)
+            PixelSpriteView.portrait(entry.spritePrefix, side: 30)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {
                     Text(entry.petName)
@@ -195,8 +194,8 @@ struct PetComplicationEntryView: View {
 
     // MARK: - Corner
     private var cornerView: some View {
-        sprite
-            .frame(width: 22, height: 22)
+        PixelSpriteView.portrait(entry.spritePrefix, side: 22)
+            .accessibilityLabel(Text("\(entry.petName), \(entry.urgent)"))
             .widgetLabel {
                 Text("\(entry.petName)  \(entry.urgent)")
                     .font(.system(size: 10, weight: .semibold))
@@ -239,7 +238,7 @@ struct PetComplicationWidget: Widget {
             PetComplicationEntryView(entry: entry)
                 .containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("WatchPet")
+        .configurationDisplayName(Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Pet"))
         .description("Your creature at a glance.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryCorner, .accessoryInline])
     }

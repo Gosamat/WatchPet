@@ -30,7 +30,7 @@ private extension Color {
 }
 
 // MARK: - Species data (mirrors EvolutionData.json)
-// Hardcoded here so the phone app doesn't need to bundle the Watch's asset folder.
+// Share PixelSpriteView and Sprites.xcassets with the watch target.
 private struct PhoneSpecies: Identifiable {
     let id: String
     let name: String
@@ -173,6 +173,11 @@ struct CompendiumTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    if connectivity.petSnapshot == nil {
+                        Text("Open the app on your Apple Watch to sync discoveries.")
+                            .font(.callout)
+                            .padding(.horizontal)
+                    }
                     // Progress banner
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -204,14 +209,16 @@ struct CompendiumTabView: View {
                                     spacing: 12
                                 ) {
                                     ForEach(stageSpecies) { sp in
-                                        CompendiumCard(
-                                            species: sp,
-                                            isDiscovered: seenIDs.contains(sp.id)
-                                        )
-                                        .onTapGesture {
-                                            if seenIDs.contains(sp.id) {
-                                                selectedSpecies = sp
+                                        if seenIDs.contains(sp.id) {
+                                            Button { selectedSpecies = sp } label: {
+                                                CompendiumCard(species: sp, isDiscovered: true)
                                             }
+                                            .buttonStyle(.plain)
+                                            .accessibilityLabel(Text(sp.name))
+                                        } else {
+                                            CompendiumCard(species: sp, isDiscovered: false)
+                                                .accessibilityElement(children: .ignore)
+                                                .accessibilityLabel("Undiscovered creature")
                                         }
                                     }
                                 }
@@ -235,14 +242,10 @@ struct CompendiumTabView: View {
     private var syncFooter: some View {
         HStack(spacing: 6) {
             Image(systemName: connectivity.isWatchReachable ? "applewatch" : "applewatch.slash")
-                .foregroundStyle(connectivity.isWatchReachable ? .green : .secondary)
+                .foregroundStyle(connectivity.isWatchReachable ? Color.green : Color.secondary)
                 .font(.caption)
             if let date = connectivity.lastSyncDate {
                 Text("Last sync: \(date.formatted(date: .omitted, time: .shortened))")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("Open WatchPet on your watch to sync")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -273,10 +276,8 @@ private struct CompendiumCard: View {
                     )
 
                 if isDiscovered {
-                    // Large pixel art placeholder — real SpriteKit/image would go here
                     VStack(spacing: 2) {
-                        Text(speciesEmoji)
-                            .font(.system(size: 36))
+                        PixelSpriteView.portrait(species.id, side: 48)
                         Text(species.name)
                             .font(.caption2.bold())
                             .foregroundStyle(.primary)
@@ -299,52 +300,6 @@ private struct CompendiumCard: View {
         }
     }
 
-    // Quick emoji stand-in per species until full art assets are bundled
-// BEGIN GENERATED EMOJI
-    private var speciesEmoji: String {
-        switch species.id {
-        case "baby_flame": return "🔥"
-        case "baby_sprout": return "🌱"
-        case "baby_spark": return "⚡️"
-        case "baby_shadow": return "👁"
-        case "child_dragon": return "🐉"
-        case "child_flora": return "🌿"
-        case "child_circuit": return "🤖"
-        case "child_phantom": return "👻"
-        case "adult_inferno": return "🌋"
-        case "adult_gaia": return "🌳"
-        case "adult_voltron": return "⚙️"
-        case "adult_eclipse": return "🌑"
-        case "child_ember": return "🐈"
-        case "child_thorn": return "🐗"
-        case "child_bytebun": return "🐰"
-        case "child_gloomkit": return "🐱"
-        case "adult_wyrm": return "🐍"
-        case "adult_bloom": return "🌸"
-        case "adult_nexus": return "💠"
-        case "adult_reaper": return "💀"
-        case "adult_phoenix": return "🦅"
-        case "adult_magma": return "🪨"
-        case "adult_briar": return "🌵"
-        case "adult_elderoak": return "🌲"
-        case "adult_mecha": return "🦾"
-        case "adult_glitch": return "👾"
-        case "adult_nightmare": return "🦊"
-        case "adult_umbra": return "🕳️"
-        case "slimeko": return "🟢"
-        case "gloomling": return "🌚"
-        case "zapbat": return "🦇"
-        case "mossback": return "🐢"
-        case "rattlebone": return "☠️"
-        case "fungoro": return "🍄"
-        case "cragpup": return "🐕"
-        case "wispurr": return "😸"
-        case "magmaw": return "🌋"
-        case "voidwyrm": return "🐲"
-        default:              return "❓"
-        }
-    }
-    // END GENERATED EMOJI
 }
 
 // MARK: - Species Detail Sheet
@@ -370,8 +325,8 @@ private struct SpeciesDetailSheet: View {
                                     startPoint: .topLeading, endPoint: .bottomTrailing
                                 )
                             )
-                        Text(speciesEmoji)
-                            .font(.system(size: 80))
+                        PixelSpriteView.portrait(species.id, side: 120)
+                            .accessibilityHidden(true)
                             .padding(30)
                     }
                     .padding(.horizontal)
@@ -422,37 +377,11 @@ private struct SpeciesDetailSheet: View {
         }
     }
 
-    private var speciesEmoji: String {
-        switch species.id {
-        case "baby_flame":    return "🔥"
-        case "baby_sprout":   return "🌱"
-        case "baby_spark":    return "⚡️"
-        case "baby_shadow":   return "👁"
-        case "child_dragon":  return "🐉"
-        case "child_flora":   return "🌿"
-        case "child_circuit": return "🤖"
-        case "child_phantom": return "👻"
-        case "adult_inferno": return "🌋"
-        case "adult_gaia":    return "🌳"
-        case "adult_voltron": return "⚙️"
-        case "adult_eclipse": return "🌑"
-        default:              return "❓"
-        }
-    }
 }
 
 // MARK: - Store Tab
 struct StoreTabView: View {
     @EnvironmentObject var connectivity: PhoneConnectivityManager
-
-    private let cosmetics: [(id: String, icon: String, name: String, subtitle: String, color: Color)] = [
-        ("com.watchpet.theme.gameboy",    "🎮", "Gameboy Green",   "Classic monochrome LCD palette",     .green),
-        ("com.watchpet.theme.virtualboy", "🔴", "Virtual Boy",     "Deep red stereoscopic palette",      .red),
-        ("com.watchpet.theme.oled",       "⬛️", "OLED Dark",       "Pure black for OLED displays",       Color(white: 0.5)),
-        ("com.watchpet.theme.sakura",     "🌸", "Sakura Pink",     "Soft cherry-blossom palette",        .pink),
-        ("com.watchpet.theme.halloween",  "🎃", "Spooky 👻",       "Limited seasonal — Oct/Nov",         .orange),
-        ("com.watchpet.theme.winter",     "❄️", "Winter",          "Limited seasonal — Dec/Jan",         .cyan),
-    ]
 
     var body: some View {
         NavigationStack {
@@ -462,86 +391,20 @@ struct StoreTabView: View {
                     petStatusBanner
                 } header: { Text("Your Pet") }
 
-                // Full game unlock — the main revenue driver
-                Section {
-                    fullGameUnlockRow
-                } header: {
-                    Text("Full Game")
-                } footer: {
-                    Text("One-time purchase. Own it forever. No subscriptions, no pay-to-win mechanics.")
-                        .font(.caption2)
-                }
-
-                // Cosmetics — purely visual
-                Section {
-                    ForEach(cosmetics, id: \.id) { item in
-                        StoreRow(
-                            icon: item.icon,
-                            title: item.name,
-                            subtitle: item.subtitle,
-                            price: "$0.99",
-                            gradient: LinearGradient(colors: [item.color.opacity(0.8), item.color], startPoint: .leading, endPoint: .trailing)
-                        ) {
-                            connectivity.sendAction("iap_theme", payload: ["themeID": item.id])
-                        }
-                    }
-                } header: {
-                    Text("Watch Themes")
-                } footer: {
-                    Text("Purely cosmetic. Changes your watch's color palette. Zero effect on gameplay.")
-                        .font(.caption2)
-                }
-
-                Section {
-                    Button {
-                        connectivity.sendAction("restore_purchases")
-                    } label: {
-                        Label("Restore Purchases", systemImage: "arrow.clockwise")
-                    }
+                Section("Purchases on Apple Watch") {
+                    Text("After hatching, open More > Shop > Packs on your watch to see prices for the full game and themes.")
+                    Text("Already purchased? Choose Restore Purchases at the bottom of Packs.")
                 }
             }
             .navigationTitle("Store")
         }
     }
 
-    private var fullGameUnlockRow: some View {
-        HStack(spacing: 14) {
-            Text("🐉")
-                .font(.title2)
-                .frame(width: 44, height: 44)
-                .background(
-                    LinearGradient(colors: [Color(red: 0.00, green: 0.83, blue: 1.00),
-                                            Color(red: 0.55, green: 0.36, blue: 0.96)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: RoundedRectangle(cornerRadius: 10)
-                )
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Unlock Full Game")
-                    .font(.headline)
-                Text("All 12 creatures · Arena · No subscriptions")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            Button("$3.99") {
-                connectivity.sendAction("iap_full_game")
-            }
-            .font(.subheadline.bold())
-            .foregroundStyle(.white)
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .background(
-                LinearGradient(colors: [Color(red: 0.00, green: 0.83, blue: 1.00),
-                                        Color(red: 0.55, green: 0.36, blue: 0.96)],
-                               startPoint: .leading, endPoint: .trailing),
-                in: Capsule()
-            )
-        }
-        .padding(.vertical, 4)
-    }
-
     private var petStatusBanner: some View {
         HStack(spacing: 14) {
-            if let pet = connectivity.petSnapshot {
+            if connectivity.petSnapshot?.hasRunAway == true {
+                Text("Your pet ran away. Open the app on your watch for a new egg.")
+            } else if let pet = connectivity.petSnapshot {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(pet.isEgg ? "Your egg is waiting…" : "Pet is active")
                         .font(.headline)
@@ -555,7 +418,7 @@ struct StoreTabView: View {
                     .tint(pet.wellness > 60 ? .green : pet.wellness > 30 ? .orange : .red)
                     .frame(width: 36, height: 36)
             } else {
-                Label("Open WatchPet on your watch", systemImage: "applewatch")
+                Label("Open the app on your watch to sync", systemImage: "applewatch")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -564,45 +427,9 @@ struct StoreTabView: View {
     }
 }
 
-// MARK: - Store Row
-private struct StoreRow: View {
-    let icon: String
-    let title: String
-    let subtitle: String
-    let price: String
-    let gradient: LinearGradient
-    let action: () -> Void
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Text(icon)
-                .font(.title2)
-                .frame(width: 44, height: 44)
-                .background(gradient, in: RoundedRectangle(cornerRadius: 10))
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.headline)
-                Text(subtitle).font(.caption).foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            Button(price) { action() }
-                .font(.subheadline.bold())
-                .foregroundStyle(.white)
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(.blue, in: Capsule())
-        }
-        .padding(.vertical, 4)
-    }
-}
-
 // MARK: - Settings Tab
 struct SettingsTabView: View {
     @EnvironmentObject var connectivity: PhoneConnectivityManager
-    @State private var careReminders = true
-    @State private var discoveryAlerts = true
-    @State private var evolutionAlerts = true
 
     var body: some View {
         NavigationStack {
@@ -612,7 +439,7 @@ struct SettingsTabView: View {
                         Label("Watch Reachable", systemImage: "applewatch")
                         Spacer()
                         Text(connectivity.isWatchReachable ? "Yes" : "No")
-                            .foregroundStyle(connectivity.isWatchReachable ? .green : .secondary)
+                            .foregroundStyle(connectivity.isWatchReachable ? Color.green : Color.secondary)
                     }
                     if let date = connectivity.lastSyncDate {
                         HStack {
@@ -624,50 +451,26 @@ struct SettingsTabView: View {
                     }
                 }
 
-                Section("Notifications") {
-                    Toggle(isOn: $careReminders) {
-                        Label("Care Reminders", systemImage: "bell.badge")
-                    }
-                    Toggle(isOn: $discoveryAlerts) {
-                        Label("New Discovery Alerts", systemImage: "magnifyingglass")
-                    }
-                    Toggle(isOn: $evolutionAlerts) {
-                        Label("Evolution Ready", systemImage: "sparkles")
-                    }
-                }
-                .onChange(of: careReminders) { sendNotificationSettings() }
-                .onChange(of: discoveryAlerts) { sendNotificationSettings() }
-                .onChange(of: evolutionAlerts) { sendNotificationSettings() }
-
-                Section("Cloud Backup") {
-                    Label("Powered by iCloud (CloudKit)", systemImage: "icloud.fill")
-                        .foregroundStyle(.secondary)
-                    Text("Your pet's progress syncs automatically across your iPhone and Apple Watch when signed into the same iCloud account.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                Section("Sync") {
+                    Text("This iPhone shows the last update received from your paired Apple Watch. It is not a backup.")
                 }
 
                 Section("About") {
-                    HStack {
-                        Text("Version")
-                        Spacer()
-                        Text("1.0.0").foregroundStyle(.secondary)
+                    if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String {
+                        LabeledContent("Version", value: version)
                     }
-                    Link("Privacy Policy", destination: URL(string: "https://example.com/privacy")!)
-                    Link("Terms of Service", destination: URL(string: "https://example.com/terms")!)
+                    if let policy = Bundle.main.object(forInfoDictionaryKey: "PrivacyPolicyURL") as? String,
+                       let url = URL(string: policy), url.scheme == "https", url.host != nil {
+                        Link("Privacy Policy", destination: url)
+                    } else {
+                        Text("Privacy policy unavailable.")
+                    }
                 }
             }
             .navigationTitle("Settings")
         }
     }
 
-    private func sendNotificationSettings() {
-        connectivity.sendAction("update_notification_settings", payload: [
-            "careReminders": careReminders,
-            "discoveryAlerts": discoveryAlerts,
-            "evolutionAlerts": evolutionAlerts
-        ])
-    }
 }
 
 // MARK: - Circular Progress

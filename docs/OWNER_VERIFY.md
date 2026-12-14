@@ -28,7 +28,7 @@ Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` 
 - [ ] Item icons: category/ID mapping in `ItemIcons.swift` is my choice. Confirm icons are readable.
 - [ ] Stats themes page shows the StoreKit price, or a lock icon while products load. Themes are bought in Shop > Packs. The old text said "Buy more on iPhone", which was not wired to anything. Confirm that is how you want it.
 - [ ] Paywall: price shows "LOADING PRICE..." and the button is disabled until StoreKit returns the product. Test with offline and with a `.storekit` file.
-- [ ] Emoji still exist in `ItemTemplate.emoji`, daily and chest reward text, and the iPhone app. Not migrated.
+- [ ] Check remaining `ItemTemplate.emoji`, daily and chest reward text. iPhone compendium now uses shared sprites.
 
 ## Release (cannot be done by an agent)
 
@@ -36,7 +36,13 @@ Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` 
 - [ ] Info.plist purpose strings, HealthKit and Workout processing capabilities, signing, App Group on all targets.
 - [ ] IAP products in App Store Connect and a local `.storekit` file. Paywall copy claims: evolve into every form, full arena progression, complete compendium, one-time purchase. Confirm these match what the unlock really gates.
 - [ ] The paywall blocks the first evolution. Reviewer must be able to buy in sandbox. Add review notes.
-- [ ] App icon images, screenshots, privacy policy URL, age rating, DSA trader status.
+- [ ] Verify generated sizes from both new AppIcon catalogs, screenshots, privacy policy URL, age rating, DSA trader status.
+
+## Launch polish
+
+- [ ] Follow [launch gates](LAUNCH_CHECKLIST.md) in Release. Restore iOS entry point. Include `Config/Brand.xcconfig` for all targets, confirm current name in widget gallery. Check generic evolution notification and Siri intent descriptions.
+- [ ] Share `Views/PixelSpriteView.swift` and `Sprites.xcassets` with iPhone and widget. Verify Home navigation, VO meters, reduced sprite motion, every widget slot, egg masking on wrist down and in widgets, and disabled care states.
+- [ ] Test phone empty sync, cards/detail, run-away guidance, Settings version and HTTPS `PrivacyPolicyURL` key. Confirm watch checkout path, missing-price retry, unlock and restore. Check [store draft](APPSTORE.md) against release behavior.
 
 ## Review fixes (Codex review on PR 1, both in code that predates this branch)
 

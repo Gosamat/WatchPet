@@ -65,18 +65,6 @@ WILD_STATS = {
     "voidwyrm":   (170, 60, 4, True),
 }
 
-EMOJI = {
-    "baby_flame": "🔥", "baby_sprout": "🌱", "baby_spark": "⚡️", "baby_shadow": "👁",
-    "child_dragon": "🐉", "child_flora": "🌿", "child_circuit": "🤖", "child_phantom": "👻",
-    "adult_inferno": "🌋", "adult_gaia": "🌳", "adult_voltron": "⚙️", "adult_eclipse": "🌑",
-    "child_ember": "🐈", "child_thorn": "🐗", "child_bytebun": "🐰", "child_gloomkit": "🐱",
-    "adult_wyrm": "🐍", "adult_bloom": "🌸", "adult_nexus": "💠", "adult_reaper": "💀",
-    "adult_phoenix": "🦅", "adult_magma": "🪨", "adult_briar": "🌵", "adult_elderoak": "🌲",
-    "adult_mecha": "🦾", "adult_glitch": "👾", "adult_nightmare": "🦊", "adult_umbra": "🕳️",
-    "slimeko": "🟢", "gloomling": "🌚", "zapbat": "🦇", "mossback": "🐢", "rattlebone": "☠️",
-    "fungoro": "🍄", "cragpup": "🐕", "wispurr": "😸", "magmaw": "🌋", "voidwyrm": "🐲",
-}
-
 
 def mv(entry, aff):
     mid, name, power, acc = entry[:4]
@@ -151,19 +139,10 @@ def patch_ios(data):
     species_block = ("// BEGIN GENERATED SPECIES (Tools/build_assets.py)\n"
                      "private let allSpecies: [PhoneSpecies] = [\n" + "\n".join(rows) +
                      "\n]\n// END GENERATED SPECIES")
-    cases = "\n".join('        case "%s": return "%s"' % (k, v) for k, v in EMOJI.items())
-    emoji_block = ("// BEGIN GENERATED EMOJI\n    private var speciesEmoji: String {\n        switch species.id {\n"
-                   + cases + '\n        default:              return "❓"\n        }\n    }\n    // END GENERATED EMOJI')
-
-    if "// BEGIN GENERATED SPECIES" in src:
-        src = re.sub(r"// BEGIN GENERATED SPECIES.*?// END GENERATED SPECIES", lambda m: species_block, src, flags=re.S)
-        src = re.sub(r"// BEGIN GENERATED EMOJI.*?// END GENERATED EMOJI", lambda m: emoji_block, src, flags=re.S)
-    else:
-        src, n1 = re.subn(r"private let allSpecies: \[PhoneSpecies\] = \[.*?\n\]\n",
-                          lambda m: species_block + "\n", src, count=1, flags=re.S)
-        src, n2 = re.subn(r"    private var speciesEmoji: String \{.*?\n    \}\n",
-                          lambda m: emoji_block + "\n", src, count=1, flags=re.S)
-        assert n1 == 1 and n2 == 1, (n1, n2)
+    src, count = re.subn(r"// BEGIN GENERATED SPECIES.*?// END GENERATED SPECIES",
+                         lambda m: species_block, src, flags=re.S)
+    if count != 1:
+        raise ValueError("Expected exactly one generated iOS species block")
 
     # stage-indexed arrays and the grid learn about the wild tier
     src = src.replace("ForEach(0..<3) { stage in", "ForEach(0..<4) { stage in")

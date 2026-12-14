@@ -1,0 +1,3 @@
+// Include from each target's Debug and Release configuration.
+PET_DISPLAY_NAME = WatchPet
+INFOPLIST_KEY_CFBundleDisplayName = $(PET_DISPLAY_NAME)

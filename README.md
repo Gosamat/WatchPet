@@ -61,6 +61,8 @@ Files
 4. Watch target: `Support/` (Theme, FX, PixelIcon, Components, PixelTabs, ItemIcons), `Models/Perk.swift`, `Models/DailyCheckIn.swift`, `Views/SpriteBox`, `Views/TodayView`, `TrainView`, `CatchGameView`, `RunAwayView`, `Managers/MotionManager`, `ActivityManager`, `WorkoutManager`, `DailyManager`, `ViewModels/PetViewModel+Sensors`, `Sprites.xcassets`.
 5. Widget extension: `Complication/` (all four files), plus the shared model files it already uses and `Support/PixelIcon.swift`, `Views/PixelSpriteView.swift`, `Sprites.xcassets`, `Managers/PersistenceManager.swift`. If the extension has a template `@main` bundle, delete it, `PetWidgetBundle` replaces it.
 6. `Models/Species.swift` and `Models/VirtualPet.swift` are shared with the widget.
+7. iPhone: supply the SwiftUI app entry point presenting `ContentView`, add `Views/PixelSpriteView.swift` and `Sprites.xcassets` from the watch folder. Include each platform's own `Assets.xcassets`. Set the iPhone `PrivacyPolicyURL` Info.plist key to the published HTTPS policy.
+8. Include `Config/Brand.xcconfig` in all target configurations. See [naming](docs/NAMING.md), [launch gates](docs/LAUNCH_CHECKLIST.md), [store draft](docs/APPSTORE.md) and [art sources](docs/art/README.md).
 
 ## Status
 

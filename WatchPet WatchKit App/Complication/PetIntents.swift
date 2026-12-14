@@ -21,7 +21,7 @@ enum PetActions {
 // MARK: - Intents
 struct FeedPetIntent: AppIntent {
     static var title: LocalizedStringResource = "Feed your pet"
-    static var description = IntentDescription("Gives your WatchPet a meal.")
+    static var description = IntentDescription("Gives your pet a meal.")
 
     func perform() async throws -> some IntentResult {
         PetActions.apply { $0.feed() }
@@ -31,7 +31,7 @@ struct FeedPetIntent: AppIntent {
 
 struct CleanPetIntent: AppIntent {
     static var title: LocalizedStringResource = "Clean up after your pet"
-    static var description = IntentDescription("Cleans your WatchPet and its habitat.")
+    static var description = IntentDescription("Cleans your pet and its habitat.")
 
     func perform() async throws -> some IntentResult {
         PetActions.apply { $0.clean() }
@@ -41,7 +41,7 @@ struct CleanPetIntent: AppIntent {
 
 struct PlayWithPetIntent: AppIntent {
     static var title: LocalizedStringResource = "Play with your pet"
-    static var description = IntentDescription("A quick play session with your WatchPet.")
+    static var description = IntentDescription("A quick play session with your pet.")
 
     func perform() async throws -> some IntentResult {
         PetActions.apply { $0.play() }

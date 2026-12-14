@@ -12,9 +12,7 @@ struct PetActionsView: View {
     var body: some View {
         HStack(spacing: 8) {
             VStack(spacing: 2) {
-                PixelSpriteView(spritePrefix: entry.spritePrefix, frameCount: entry.frameCount,
-                                pixelSize: 2, isStatic: true)
-                    .frame(width: 32, height: 32)
+                PixelSpriteView.portrait(entry.spritePrefix, side: 32)
                 Text(entry.petName)
                     .font(.system(size: 9, weight: .heavy, design: .rounded))
                     .lineLimit(1)
@@ -26,10 +24,15 @@ struct PetActionsView: View {
                 Text(entry.urgent.uppercased())
                     .font(.system(size: 11, weight: .heavy, design: .monospaced))
                     .foregroundStyle(entry.needsAttention ? Color.red : Color.green)
-                HStack(spacing: 5) {
-                    actionButton(FeedPetIntent(), icon: .apple, tint: .orange, label: "FEED")
-                    actionButton(PlayWithPetIntent(), icon: .star, tint: .yellow, label: "PLAY")
-                    actionButton(CleanPetIntent(), icon: .drop, tint: .cyan, label: "CLEAN")
+                if entry.isEgg || entry.hasRunAway {
+                    Text(entry.hasRunAway ? "Open app for a new egg" : "Open app to hatch")
+                        .font(.caption)
+                } else {
+                    HStack(spacing: 5) {
+                        actionButton(FeedPetIntent(), icon: .apple, tint: .orange, label: "FEED")
+                        actionButton(PlayWithPetIntent(), icon: .star, tint: .yellow, label: "PLAY")
+                        actionButton(CleanPetIntent(), icon: .drop, tint: .cyan, label: "CLEAN")
+                    }
                 }
             }
         }
