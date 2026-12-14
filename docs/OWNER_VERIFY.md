@@ -1,6 +1,6 @@
 # Owner verification list
 
-Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` logic was tested (37 XCTest cases, Windows, `Tools/swift-test.ps1`). Check each item below on a Mac and a real watch.
+Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` logic was tested (38 XCTest cases, Windows, `Tools/swift-test.ps1`). Check each item below on a Mac and a real watch.
 
 ## Build
 
@@ -53,6 +53,8 @@ Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` 
 - [ ] Win a wave. Rotate Crown to all three cards on small and large screens. Check highlight follows, tap to choose once, press then drag away to cancel, Home happiness unchanged. Check boss and rare item edges without obscured labels. Repeat with Reduce Motion, wrist down and VoiceOver. Profile 10 minutes with Instruments Energy Log.
 
 ## Platform sign-off
+
+- [ ] Upgrade a save without `stepSampleDate` whose `lastSaved` is today but step count is from yesterday. Today's smaller total must count once, including after relaunch. Legacy same-day totals may be credited again on first migration because their original date is unknown.
 
 On a Mac with Xcode 26 and XcodeGen, run from repository root:
 

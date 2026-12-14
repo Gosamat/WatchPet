@@ -2,6 +2,19 @@ import XCTest
 @testable import WatchPetCore
 
 final class StepGainTests: XCTestCase {
+    func testLegacySaveDoesNotUseLastSavedAsStepDate() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        var legacy = VirtualPet()
+        legacy.stepsToday = 9000
+        legacy.totalSteps = 9000
+        legacy.lastSaved = now
+        var pet = try JSONDecoder().decode(VirtualPet.self, from: JSONEncoder().encode(legacy))
+        XCTAssertEqual(pet.applyStepGain(210, at: now), 210)
+        XCTAssertEqual(pet.applyStepGain(210, at: now), 0)
+        XCTAssertEqual(pet.totalSteps, 9210)
+        XCTAssertEqual(pet.attributes.athleticism, 1)
+    }
+
     func testIncrementalSamplesCrossThresholdOnlyOnce() throws {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         var pet = VirtualPet()

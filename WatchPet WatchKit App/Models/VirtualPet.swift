@@ -245,7 +245,8 @@ struct VirtualPet: Codable {
     @discardableResult
     mutating func applyStepGain(_ newSteps: Int, at date: Date = Date(), calendar: Calendar = .current) -> Int {
         guard !hasRunAway, newSteps >= 0, date >= (stepSampleDate ?? .distantPast) else { return 0 }
-        if !calendar.isDate(stepSampleDate ?? lastSaved, inSameDayAs: date) {
+        // Legacy saves can advance lastSaved without sampling steps.
+        if stepSampleDate.map({ calendar.isDate($0, inSameDayAs: date) }) != true {
             stepsToday = 0
         }
         stepSampleDate = date

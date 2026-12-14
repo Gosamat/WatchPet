@@ -55,7 +55,6 @@ final class PetViewModel: ObservableObject {
         #endif
 
         pet     = loaded
-        pet.stepSampleDate = loaded.stepSampleDate ?? loaded.lastSaved
         species = tree.species(for: loaded.speciesID)
         if loaded.isEgg {
             shakeProgress = Double(loaded.shakeCount) / Double(max(1, loaded.hatchThreshold))
