@@ -85,8 +85,15 @@ final class WorkoutManager: NSObject, ObservableObject {
         config.activityType = running ? .running : .walking
         config.locationType = .outdoor
 
+        let session: HKWorkoutSession
         do {
-            let session = try HKWorkoutSession(healthStore: store, configuration: config)
+            session = try HKWorkoutSession(healthStore: store, configuration: config)
+        } catch {
+            errorText = "Could not start: \(error.localizedDescription)"
+            state = .idle
+            return
+        }
+        do {
             let builder = session.associatedWorkoutBuilder()
             builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: config)
             session.delegate = self
@@ -105,13 +112,21 @@ final class WorkoutManager: NSObject, ObservableObject {
             state = .running
             startTicker(from: start)
         } catch {
-            errorText = "Could not start: \(error.localizedDescription)"
-            session?.end()
-            builder?.discardWorkout()
-            state = .idle
-            session = nil
-            builder = nil
+            guard self.session === session else { return }
+            session.end()
+            interrupt(session, message: "Could not start: \(error.localizedDescription)")
         }
+    }
+
+    private func interrupt(_ interrupted: HKWorkoutSession, message: String) {
+        guard session === interrupted, state != .finishing else { return }
+        tickTask?.cancel()
+        tickTask = nil
+        builder?.discardWorkout()
+        session = nil
+        builder = nil
+        state = .idle
+        errorText = message
     }
 
     // MARK: Stop
@@ -155,7 +170,7 @@ final class WorkoutManager: NSObject, ObservableObject {
         tickTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
-                guard let self, self.state == .running else { return }
+                guard !Task.isCancelled, let self, self.state == .running else { return }
                 self.elapsed = Date().timeIntervalSince(start)
                 if self.zone > 0 { self.zoneSeconds[self.zone - 1] += 1 }
             }
@@ -179,18 +194,17 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession,
                                     didChangeTo toState: HKWorkoutSessionState,
                                     from fromState: HKWorkoutSessionState,
-                                    date: Date) {}
+                                    date: Date) {
+        guard toState == .ended else { return }
+        Task { @MainActor in
+            self.interrupt(workoutSession, message: "Workout interrupted. Start a new session.")
+        }
+    }
 
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         let text = error.localizedDescription
         Task { @MainActor in
-            guard self.session === workoutSession, self.state != .finishing else { return }
-            self.tickTask?.cancel()
-            self.builder?.discardWorkout()
-            self.session = nil
-            self.builder = nil
-            self.state = .idle
-            self.errorText = text
+            self.interrupt(workoutSession, message: text)
         }
     }
 }
