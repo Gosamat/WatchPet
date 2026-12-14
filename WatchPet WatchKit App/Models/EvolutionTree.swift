@@ -92,6 +92,12 @@ struct EvolutionTree: Codable {
         species.first { $0.id == id }
     }
 
+    /// Fight-only monsters (stage 3).
+    var wilds: [Species] { species.filter { $0.isWild } }
+
+    /// Playable forms only (no wild monsters).
+    var playable: [Species] { species.filter { !$0.isWild } }
+
     /// Returns the best available evolution for the pet, or nil if not ready.
     func availableEvolution(for pet: VirtualPet) -> EvolutionPath? {
         paths

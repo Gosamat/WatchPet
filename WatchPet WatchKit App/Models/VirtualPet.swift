@@ -28,6 +28,19 @@ struct Attributes: Codable, Equatable {
     }
 }
 
+// MARK: - DecayCarry
+/// Fractions of a point (and of an hour) that decay has not paid out yet.
+/// Without it, every short `applyDecay` call rounds down to zero and then moves `lastSaved` forward,
+/// so a pet that is checked every few minutes would never get hungry.
+struct DecayCarry: Codable, Equatable {
+    var hunger = 0.0
+    var happiness = 0.0
+    var cleanliness = 0.0
+    var health = 0.0
+    var sickHours = 0.0
+    var hp = 0.0
+}
+
 // MARK: - VirtualPet
 struct VirtualPet: Codable {
     // Identity
@@ -85,13 +98,28 @@ struct VirtualPet: Codable {
     private var sickCounterThreshold: Int { 5 }
 
     // MARK: Battle HP helpers
-    var maxHP: Int { 50 + attributes.combat / 2 }
+    var maxHP: Int { 50 + [20, 35, 60][min(max(stage, 0), 2)] + attributes.combat / 2 }
     /// Current battle HP, defaulting to full when nil.
     var effectiveHP: Int { min(currentHP ?? maxHP, maxHP) }
 
     // MARK: - Run-away state (anti-cheat + neglect)
     /// True when the pet detected a suspicious time jump (> 7 days) or was fatally neglected.
     var hasRunAway: Bool = false
+
+    /// Optional so saves written before this field existed still decode.
+    var decayCarry: DecayCarry? = nil
+
+    /// A fresh pet that still has to be hatched by shaking the watch.
+    static func newEgg(speciesID: String, seenSpeciesIDs: [String] = [], now: Date = Date()) -> VirtualPet {
+        var pet = VirtualPet()
+        pet.speciesID = speciesID
+        pet.isEgg = true
+        pet.seenSpeciesIDs = seenSpeciesIDs
+        pet.lastSaved = now
+        pet.birthDate = now
+        pet.stageStarted = now
+        return pet
+    }
 
     // MARK: - Stat decay
     mutating func applyDecay(since date: Date) {
@@ -111,9 +139,10 @@ struct VirtualPet: Codable {
         // Base decay multiplier when sick
         let sickMult: Double = isSick ? 1.5 : 1.0
 
-        hunger           = max(0, hunger           - Int(5.0 * hours * sickMult))
-        happiness        = max(0, happiness        - Int(3.0 * hours * sickMult))
-        cleanlinessScore = max(0, cleanlinessScore - Int(2.0 * hours))  // cleanliness decays same rate
+        var carry = decayCarry ?? DecayCarry()
+        Self.drain(&hunger,           rate: 5.0 * sickMult, hours: hours, carry: &carry.hunger)
+        Self.drain(&happiness,        rate: 3.0 * sickMult, hours: hours, carry: &carry.happiness)
+        Self.drain(&cleanlinessScore, rate: 2.0,            hours: hours, carry: &carry.cleanliness)
 
         // Health decays faster when both hungry AND unhealthy
         let healthDecayRate: Double
@@ -124,28 +153,46 @@ struct VirtualPet: Codable {
         } else {
             healthDecayRate = isSick ? 1.0 : 0.0
         }
-        health = max(0, health - Int(healthDecayRate * hours))
+        Self.drain(&health, rate: healthDecayRate, hours: hours, carry: &carry.health)
 
-        // Dirty pet sickness progression
-        if cleanlinessScore < 20 {
-            sickCounter += 1
-            if sickCounter >= sickCounterThreshold && !isSick {
-                isSick = true
-                sickCounter = 0
+        // Dirty pet sickness progression: one step per whole hour spent dirty, not per call
+        carry.sickHours += hours
+        let wholeHours = Int(carry.sickHours)
+        carry.sickHours -= Double(wholeHours)
+        if wholeHours > 0 {
+            if cleanlinessScore < 20 {
+                sickCounter += wholeHours
+                if sickCounter >= sickCounterThreshold && !isSick {
+                    isSick = true
+                    sickCounter = 0
+                }
+            } else {
+                // Slowly recover counter when clean
+                sickCounter = max(0, sickCounter - wholeHours)
             }
-        } else {
-            // Slowly recover counter when clean
-            sickCounter = max(0, sickCounter - 1)
         }
 
         // Passive HP regen: 2 HP per hour while not at full
         if let hp = currentHP {
-            let regenAmount = max(1, Int(2.0 * hours))
+            carry.hp += 2.0 * hours
+            let regenAmount = Int(carry.hp)
+            carry.hp -= Double(regenAmount)
             let newHP = min(maxHP, hp + regenAmount)
             currentHP = newHP >= maxHP ? nil : newHP
+        } else {
+            carry.hp = 0
         }
 
+        decayCarry = carry
         lastSaved = date
+    }
+
+    /// Subtracts `rate * hours` from a 0...100 stat, banking the fractional part in `carry`.
+    private static func drain(_ stat: inout Int, rate: Double, hours: Double, carry: inout Double) {
+        let total = rate * hours + carry
+        let whole = (total + 1e-6).rounded(.down)   // epsilon absorbs floating-point drift
+        carry = total - whole
+        stat = max(0, stat - Int(whole))
     }
 
     // MARK: - Care actions

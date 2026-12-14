@@ -1,6 +1,7 @@
 import SwiftUI
 
 // MARK: - StatsView
+// Four pages: stats, lifetime, compendium, themes. Pixel Console style.
 struct StatsView: View {
 
     @EnvironmentObject var petVM: PetViewModel
@@ -15,13 +16,7 @@ struct StatsView: View {
             themesPage
         }
         .tabViewStyle(.page)
-        .background(
-            LinearGradient(
-                colors: [cosmetics.activeTheme.bgTop, cosmetics.activeTheme.bgBottom],
-                startPoint: .top, endPoint: .bottom
-            )
-            .ignoresSafeArea()
-        )
+        .background(Theme.bg.ignoresSafeArea())
     }
 
     // MARK: - Page 1: Wellness + Attributes
@@ -32,120 +27,42 @@ struct StatsView: View {
 
                 if let s = petVM.currentSpecies {
                     Text(s.description)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.white.opacity(0.60))
+                        .font(.label(9)).foregroundStyle(Theme.dim)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
-                        .padding(.horizontal, 4)
-                        .padding(.bottom, 2)
                 }
 
-                neonDivider
+                SectionLabel(text: "ATTRIBUTES")
 
-                sectionLabel("ATTRIBUTES").padding(.top, 2)
-
-                NeonAttributeBar(name: "Athletics",   value: petVM.pet.attributes.athleticism,
-                                 color: Color(red: 0.22, green: 1.00, blue: 0.08))
-                NeonAttributeBar(name: "Combat",      value: petVM.pet.attributes.combat,
-                                 color: Color(red: 1.00, green: 0.27, blue: 0.00))
-                NeonAttributeBar(name: "Cleanliness", value: petVM.pet.attributes.cleanliness,
-                                 color: Color(red: 0.00, green: 0.83, blue: 1.00))
-                NeonAttributeBar(name: "Cuteness",    value: petVM.pet.attributes.cuteness,
-                                 color: Color(red: 1.00, green: 0.40, blue: 0.70))
-                NeonAttributeBar(name: "Wisdom",      value: petVM.pet.attributes.wisdom,
-                                 color: Color(red: 0.61, green: 0.35, blue: 0.95))
-
-                Spacer(minLength: 8)
+                AttributeBar(name: "ATHLETIC", value: petVM.pet.attributes.athleticism, color: Theme.green)
+                AttributeBar(name: "COMBAT",   value: petVM.pet.attributes.combat,      color: Theme.red)
+                AttributeBar(name: "CLEAN",    value: petVM.pet.attributes.cleanliness, color: Theme.cyan)
+                AttributeBar(name: "CUTE",     value: petVM.pet.attributes.cuteness,    color: Theme.pink)
+                AttributeBar(name: "WISDOM",   value: petVM.pet.attributes.wisdom,      color: Theme.purple)
             }
             .padding(10)
         }
     }
 
-    // MARK: - Page 2: Lifetime Stats
+    // MARK: - Page 2: Lifetime
     private var lifetimePage: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 8) {
-                sectionLabel("LIFETIME").padding(.top, 4)
+            VStack(alignment: .leading, spacing: 5) {
+                SectionLabel(text: "LIFETIME")
 
-                DataRow(label: "Steps",   value: "\(petVM.pet.totalSteps)",    icon: "figure.walk")
-                DataRow(label: "Battles", value: "\(petVM.pet.battlesFought)", icon: "bolt.fill")
-                DataRow(label: "Wins",    value: "\(petVM.pet.battleWins)",    icon: "trophy.fill")
-                DataRow(label: "Age",     value: ageString,                    icon: "clock.fill")
+                DataRow(label: "STEPS",   value: "\(petVM.pet.totalSteps)",    icon: .shoe,  tint: Theme.green)
+                DataRow(label: "BATTLES", value: "\(petVM.pet.battlesFought)", icon: .bolt,  tint: Theme.orange)
+                DataRow(label: "WINS",    value: "\(petVM.pet.battleWins)",    icon: .star,  tint: Theme.gold)
+                DataRow(label: "AGE",     value: ageString,                    icon: .paw,   tint: Theme.cyan)
 
                 if let bpm = petVM.heartRate {
-                    DataRow(label: "Heart Rate",
-                            value: String(format: "%.0f BPM", bpm),
-                            icon: "heart.fill")
+                    DataRow(label: "HEART", value: String(format: "%.0f BPM", bpm), icon: .heart, tint: Theme.red)
                 }
 
-                neonDivider.padding(.vertical, 4)
-
-                sectionLabel("MOVES")
+                SectionLabel(text: "MOVES").padding(.top, 4)
                 if let moves = petVM.currentSpecies?.moves {
-                    ForEach(moves) { move in
-                        moveRow(move)
-                    }
+                    ForEach(moves) { move in MoveRow(move: move) }
                 }
-
-                Spacer(minLength: 8)
-            }
-            .padding(10)
-        }
-    }
-
-    // MARK: - Page 4: Themes
-    private var themesPage: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 6) {
-                sectionLabel("THEMES").padding(.top, 4)
-                Text("Tap to apply · Buy more on iPhone")
-                    .font(.system(size: 8, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.35))
-
-                ForEach(CosmeticTheme.all, id: \.id) { theme in
-                    let owned = store.isThemeOwned(theme.id)
-                    Button {
-                        guard owned else { return }
-                        cosmetics.applyTheme(theme.id)
-                        HapticManager.shared.playClick()
-                    } label: {
-                        HStack(spacing: 8) {
-                            Text(theme.icon).font(.system(size: 14))
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(theme.name)
-                                    .font(.system(size: 10, weight: .bold))
-                                    .foregroundStyle(owned ? .white : .white.opacity(0.35))
-                                if cosmetics.activeTheme.id == theme.id {
-                                    Text("ACTIVE")
-                                        .font(.system(size: 7, weight: .black, design: .monospaced))
-                                        .foregroundStyle(theme.accent)
-                                }
-                            }
-                            Spacer()
-                            if !owned {
-                                Text("$0.99")
-                                    .font(.system(size: 8, design: .monospaced))
-                                    .foregroundStyle(.white.opacity(0.30))
-                            } else if cosmetics.activeTheme.id == theme.id {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(theme.accent)
-                                    .font(.system(size: 12))
-                            }
-                        }
-                        .padding(.horizontal, 8).padding(.vertical, 5)
-                        .background {
-                            RoundedRectangle(cornerRadius: 8)
-                                .fill(cosmetics.activeTheme.id == theme.id
-                                      ? theme.accent.opacity(0.12) : Color.white.opacity(0.04))
-                                .overlay(RoundedRectangle(cornerRadius: 8)
-                                    .strokeBorder(cosmetics.activeTheme.id == theme.id
-                                                  ? theme.accent.opacity(0.35) : Color.clear, lineWidth: 1))
-                        }
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(!owned)
-                }
-                Spacer(minLength: 8)
             }
             .padding(10)
         }
@@ -160,11 +77,9 @@ struct StatsView: View {
 
         return ScrollView {
             VStack(alignment: .leading, spacing: 6) {
-                sectionLabel("COMPENDIUM").padding(.top, 4)
-
-                Text("\(seen.count)/\(allSpecies.count) discovered")
-                    .font(.system(size: 8, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.35))
+                SectionLabel(text: "COMPENDIUM")
+                Text("\(seen.count)/\(allSpecies.count) DISCOVERED")
+                    .font(.label(9)).foregroundStyle(Theme.dim)
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible()), GridItem(.flexible())],
                           spacing: 6) {
@@ -172,126 +87,107 @@ struct StatsView: View {
                         CompendiumCell(species: sp, isDiscovered: seen.contains(sp.id))
                     }
                 }
-
-                Spacer(minLength: 8)
             }
             .padding(10)
         }
     }
 
-    // MARK: - Wellness Ring Header
+    // MARK: - Page 4: Themes
+    private var themesPage: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 5) {
+                SectionLabel(text: "THEMES")
+                Text("Tap to apply. Buy more in the shop.")
+                    .font(.label(8)).foregroundStyle(Theme.dim)
+
+                ForEach(CosmeticTheme.all, id: \.id) { theme in
+                    themeRow(theme)
+                }
+            }
+            .padding(10)
+        }
+    }
+
+    private func themeRow(_ theme: CosmeticTheme) -> some View {
+        let owned = store.isThemeOwned(theme.id)
+        let active = cosmetics.activeTheme.id == theme.id
+        return Button {
+            guard owned else { return }
+            cosmetics.applyTheme(theme.id)
+            HapticManager.shared.playClick()
+        } label: {
+            HStack(spacing: 8) {
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(LinearGradient(colors: [theme.bgTop, theme.bgBottom], startPoint: .top, endPoint: .bottom))
+                    .overlay(RoundedRectangle(cornerRadius: 3).stroke(theme.accent, lineWidth: 2))
+                    .frame(width: 18, height: 18)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(theme.name.uppercased()).font(.number(10))
+                        .foregroundStyle(owned ? Theme.text : Theme.dim)
+                    if active {
+                        Text("ACTIVE").font(.number(8)).foregroundStyle(theme.accent)
+                    }
+                }
+                Spacer()
+                if !owned {
+                    if let price = store.product(for: theme.id)?.displayPrice {
+                        Text(price).font(.label(9)).foregroundStyle(Theme.dim)
+                    } else {
+                        PixelIconView(icon: .lock, size: 11, color: Theme.dim)
+                    }
+                } else if active {
+                    PixelIconView(icon: .check, size: 12, color: theme.accent)
+                }
+            }
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(PixelButtonStyle(fill: active ? theme.accent.opacity(0.25) : Theme.panel))
+        .disabled(!owned)
+    }
+
+    // MARK: - Wellness header
     private var wellnessHeader: some View {
         let wellness = petVM.pet.wellness
-        let fraction = CGFloat(wellness) / 100.0
-
+        let stages = ["BABY", "CHILD", "ADULT", "WILD"]
         return HStack(spacing: 10) {
-            ZStack {
-                Circle()
-                    .strokeBorder(Color.white.opacity(0.10), lineWidth: 5)
-                    .frame(width: 48, height: 48)
+            Text("\(wellness)").font(.number(22)).foregroundStyle(Theme.cyan)
+                .frame(width: 46)
 
-                Circle()
-                    .trim(from: 0, to: fraction)
-                    .stroke(
-                        AngularGradient(
-                            gradient: Gradient(colors: [
-                                Color(red: 0.00, green: 0.83, blue: 1.00),
-                                Color(red: 0.55, green: 0.36, blue: 0.96),
-                                Color(red: 0.22, green: 1.00, blue: 0.08)
-                            ]),
-                            center: .center
-                        ),
-                        style: StrokeStyle(lineWidth: 5, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .frame(width: 48, height: 48)
-                    .shadow(color: Color(red: 0.00, green: 0.83, blue: 1.00).opacity(0.5), radius: 4)
-
-                Text("\(wellness)")
-                    .font(.system(size: 13, weight: .black, design: .monospaced))
-                    .foregroundStyle(.white)
-            }
-
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(petVM.currentSpecies?.name ?? "???")
-                    .font(.system(size: 12, weight: .black, design: .rounded))
-                    .foregroundStyle(.white)
-                    .shadow(color: Color(red: 0.00, green: 0.83, blue: 1.00).opacity(0.5), radius: 3)
-
-                Text("WELLNESS · \(wellness)%")
-                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Color(red: 0.00, green: 0.83, blue: 1.00).opacity(0.80))
-
-                let stages = ["BABY", "CHILD", "ADULT"]
-                Text(stages[min(petVM.pet.stage, 2)])
-                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Color(red: 0.61, green: 0.35, blue: 0.95))
-                    .padding(.horizontal, 5).padding(.vertical, 1)
-                    .background(
-                        Capsule()
-                            .fill(Color(red: 0.61, green: 0.35, blue: 0.95).opacity(0.15))
-                            .overlay(Capsule().strokeBorder(Color(red: 0.61, green: 0.35, blue: 0.95).opacity(0.40), lineWidth: 1))
-                    )
+                    .font(.heading(12)).foregroundStyle(Theme.text).lineLimit(1)
+                FillBar(fraction: Double(wellness) / 100, color: Theme.cyan, height: 6)
+                HStack(spacing: 4) {
+                    Text("WELLNESS").font(.label(8)).foregroundStyle(Theme.dim)
+                    Text(stages[min(max(petVM.pet.stage, 0), 3)])
+                        .font(.number(8)).foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 4)
+                        .background(RoundedRectangle(cornerRadius: 2).fill(Theme.purple))
+                }
             }
-
-            Spacer()
         }
         .padding(8)
-        .background {
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Color(red: 0.04, green: 0.08, blue: 0.16))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10)
-                        .strokeBorder(Color(red: 0.00, green: 0.83, blue: 1.00).opacity(0.18), lineWidth: 1)
-                )
-        }
+        .pixelPanel(fill: Theme.panel, radius: 8)
     }
 
-    // MARK: - Move row
-    private func moveRow(_ move: Move) -> some View {
-        HStack {
-            Text(move.name)
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.80))
-            Spacer()
-            Text("PWR \(move.basePower)")
-                .font(.system(size: 8, design: .monospaced))
-                .foregroundStyle(Color(red: 1.00, green: 0.27, blue: 0.00).opacity(0.80))
-        }
-        .padding(.horizontal, 8).padding(.vertical, 3)
-        .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.04)))
-    }
-
-    // MARK: - Helpers
     private var ageString: String {
         let hours = Int(petVM.pet.age / 3600)
-        if hours < 24 { return "\(hours)h" }
-        return "\(hours / 24)d"
+        return hours < 24 ? "\(hours)h" : "\(hours / 24)d"
     }
+}
 
-    private var neonDivider: some View {
-        Rectangle()
-            .fill(
-                LinearGradient(
-                    colors: [.clear,
-                             Color(red: 0.00, green: 0.83, blue: 1.00).opacity(0.30),
-                             .clear],
-                    startPoint: .leading, endPoint: .trailing
-                )
-            )
-            .frame(height: 1)
-    }
-
-    private func sectionLabel(_ text: String) -> some View {
-        HStack(spacing: 4) {
-            Rectangle()
-                .fill(Color(red: 0.00, green: 0.83, blue: 1.00))
-                .frame(width: 3, height: 10)
-                .cornerRadius(1.5)
-            Text(text)
-                .font(.system(size: 9, weight: .bold, design: .monospaced))
-                .foregroundStyle(.white.opacity(0.45))
+// MARK: - MoveRow
+private struct MoveRow: View {
+    let move: Move
+    var body: some View {
+        HStack {
+            Text(move.name).font(.label(9)).foregroundStyle(Theme.text)
+            Spacer()
+            Text("PWR \(move.basePower)").font(.number(8)).foregroundStyle(Theme.orange)
         }
+        .padding(.horizontal, 8).padding(.vertical, 4)
+        .pixelPanel(fill: Theme.panel, radius: 4)
     }
 }
 
@@ -304,31 +200,17 @@ private struct CompendiumCell: View {
     var body: some View {
         Button { showDetail = true } label: {
             ZStack {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color.white.opacity(0.05))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(
-                                isDiscovered
-                                    ? Color(red: 0.00, green: 0.83, blue: 1.00).opacity(0.30)
-                                    : Color.white.opacity(0.08),
-                                lineWidth: 1
-                            )
-                    )
-
                 if isDiscovered {
                     PixelSpriteView(spritePrefix: species.spritePrefix,
                                     frameCount: species.frameCount,
                                     pixelSize: 2)
                 } else {
-                    Text("?")
-                        .font(.system(size: 16, weight: .black, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.20))
+                    Text("?").font(.number(16)).foregroundStyle(Theme.dim)
                 }
             }
             .frame(width: 44, height: 44)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PixelButtonStyle(fill: isDiscovered ? Theme.panelHi : Theme.panel))
         .sheet(isPresented: $showDetail) {
             CompendiumDetailView(species: species, isDiscovered: isDiscovered)
         }
@@ -341,112 +223,59 @@ private struct CompendiumDetailView: View {
     let isDiscovered: Bool
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 8) {
-                if isDiscovered {
-                    PixelSpriteView(spritePrefix: species.spritePrefix,
-                                    frameCount: species.frameCount,
-                                    pixelSize: 4)
-                        .padding(.top, 8)
-                } else {
-                    Text("?")
-                        .font(.system(size: 40, weight: .black, design: .monospaced))
-                        .foregroundStyle(.white.opacity(0.15))
-                        .padding(.top, 8)
-                }
+        ZStack {
+            Theme.bg.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 8) {
+                    if isDiscovered {
+                        PixelSpriteView(spritePrefix: species.spritePrefix,
+                                        frameCount: species.frameCount,
+                                        pixelSize: 4)
+                            .padding(.top, 8)
+                    } else {
+                        Text("?").font(.number(40)).foregroundStyle(Theme.dim).padding(.top, 8)
+                    }
 
-                Text(isDiscovered ? species.name : "???")
-                    .font(.system(size: 13, weight: .black, design: .rounded))
-                    .foregroundStyle(.white)
+                    Text(isDiscovered ? species.name : "???")
+                        .font(.heading(13)).foregroundStyle(Theme.text)
 
-                let stages = ["Baby", "Child", "Adult"]
-                Text(stages[min(species.stage, 2)])
-                    .font(.system(size: 8, weight: .bold, design: .monospaced))
-                    .foregroundStyle(Color(red: 0.61, green: 0.35, blue: 0.95))
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(
-                        Capsule()
-                            .fill(Color(red: 0.61, green: 0.35, blue: 0.95).opacity(0.15))
-                    )
+                    let stages = ["BABY", "CHILD", "ADULT", "WILD"]
+                    Text(stages[min(max(species.stage, 0), 3)])
+                        .font(.number(8)).foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .background(RoundedRectangle(cornerRadius: 2).fill(Theme.purple))
 
-                if isDiscovered {
-                    Text(species.description)
-                        .font(.system(size: 9))
-                        .foregroundStyle(.white.opacity(0.60))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 6)
+                    if isDiscovered {
+                        Text(species.description)
+                            .font(.label(9)).foregroundStyle(Theme.dim)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 6)
 
-                    Divider().overlay(Color.white.opacity(0.10))
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("MOVES")
-                            .font(.system(size: 8, weight: .bold, design: .monospaced))
-                            .foregroundStyle(.white.opacity(0.35))
+                        SectionLabel(text: "MOVES").padding(.horizontal, 6)
                         ForEach(species.moves) { move in
-                            HStack {
-                                Text(move.name)
-                                    .font(.system(size: 9))
-                                    .foregroundStyle(.white.opacity(0.80))
-                                Spacer()
-                                Text("PWR \(move.basePower)")
-                                    .font(.system(size: 8, design: .monospaced))
-                                    .foregroundStyle(Color(red: 1.00, green: 0.27, blue: 0.00).opacity(0.80))
-                            }
-                            .padding(.horizontal, 8).padding(.vertical, 3)
-                            .background(RoundedRectangle(cornerRadius: 5).fill(Color.white.opacity(0.04)))
+                            MoveRow(move: move).padding(.horizontal, 6)
                         }
                     }
-                    .padding(.horizontal, 6)
                 }
-
-                Spacer(minLength: 8)
+                .padding(.bottom, 8)
             }
         }
-        .background(
-            LinearGradient(
-                colors: [Color(red: 0.02, green: 0.04, blue: 0.10),
-                         Color(red: 0.04, green: 0.02, blue: 0.12)],
-                startPoint: .top, endPoint: .bottom
-            )
-            .ignoresSafeArea()
-        )
     }
 }
 
-// MARK: - NeonAttributeBar
-private struct NeonAttributeBar: View {
-    let name:  String
+// MARK: - AttributeBar
+private struct AttributeBar: View {
+    let name: String
     let value: Int
     let color: Color
 
     var body: some View {
-        HStack(spacing: 4) {
-            Text(name)
-                .font(.system(size: 9))
-                .foregroundStyle(.white.opacity(0.75))
-                .frame(width: 66, alignment: .leading)
-
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Color.white.opacity(0.07))
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(
-                            LinearGradient(
-                                colors: [color, color.opacity(0.55)],
-                                startPoint: .leading, endPoint: .trailing
-                            )
-                        )
-                        .frame(width: geo.size.width * CGFloat(value) / 100)
-                        .shadow(color: color.opacity(0.4), radius: 2)
-                }
-            }
-            .frame(height: 6)
-
-            Text(String(format: "%02d", value))
-                .font(.system(size: 9, design: .monospaced))
-                .foregroundStyle(color.opacity(0.85))
-                .frame(width: 22, alignment: .trailing)
+        HStack(spacing: 5) {
+            Text(name).font(.label(8)).foregroundStyle(Theme.text)
+                .frame(width: 54, alignment: .leading)
+            PixelBar(value: value, color: color, segments: 10, height: 6)
+            Text(String(format: "%02d", value)).font(.number(9)).foregroundStyle(color)
+                .frame(width: 20, alignment: .trailing)
         }
     }
 }
@@ -455,30 +284,18 @@ private struct NeonAttributeBar: View {
 private struct DataRow: View {
     let label: String
     let value: String
-    let icon:  String
+    let icon: PixelIcon
+    let tint: Color
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(Color(red: 0.00, green: 0.83, blue: 1.00).opacity(0.70))
-                .frame(width: 14)
-
-            Text(label)
-                .font(.system(size: 10))
-                .foregroundStyle(.white.opacity(0.60))
-
+            PixelIconView(icon: icon, size: 11, color: tint).frame(width: 14)
+            Text(label).font(.label(9)).foregroundStyle(Theme.dim)
             Spacer()
-
-            Text(value)
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .foregroundStyle(.white)
+            Text(value).font(.number(10)).foregroundStyle(Theme.text)
         }
         .padding(.horizontal, 8).padding(.vertical, 4)
-        .background(
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color.white.opacity(0.04))
-        )
+        .pixelPanel(fill: Theme.panel, radius: 4)
     }
 }
 

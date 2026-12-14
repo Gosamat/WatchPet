@@ -17,15 +17,6 @@ enum PetMood: String {
         }
     }
 
-    var emoji: String {
-        switch self {
-        case .happy:   return "😊"
-        case .neutral: return "😐"
-        case .sad:     return "😢"
-        case .sick:    return "🤒"
-        }
-    }
-
     var label: String {
         switch self {
         case .happy:   return "HAPPY"
@@ -52,52 +43,87 @@ struct PetEntry: TimelineEntry {
     let hunger:       Int
     let happiness:    Int
     let health:       Int
+    let cleanliness:  Int
+    let hpFraction:   Double
     let petName:      String
     let spritePrefix: String
     let frameCount:   Int
     let mood:         PetMood
     let isSick:       Bool
-}
+    let isEgg:        Bool
 
-// MARK: - PetComplicationProvider
-struct PetComplicationProvider: TimelineProvider {
-
-    func placeholder(in context: Context) -> PetEntry {
-        PetEntry(date: Date(), wellness: 80, hunger: 70, happiness: 75,
-                 health: 90, petName: "Flameling", spritePrefix: "baby_flame",
-                 frameCount: 2, mood: .happy, isSick: false)
+    /// Anything the pet needs right now: this is what the Smart Stack uses to decide when to show us.
+    var needsAttention: Bool {
+        isSick || hunger < 30 || happiness < 30 || cleanliness < 25
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (PetEntry) -> Void) {
-        completion(makeEntry())
+    /// The most urgent need, for inline text and the action widget.
+    var urgent: String {
+        if isEgg { return "Egg" }
+        if isSick { return "Sick" }
+        if hunger < 30 { return "Hungry" }
+        if happiness < 30 { return "Sad" }
+        if cleanliness < 25 { return "Dirty" }
+        return mood.label.capitalized
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<PetEntry>) -> Void) {
-        let entry = makeEntry()
-        let next  = Date().addingTimeInterval(15 * 60)   // refresh every 15 min
-        completion(Timeline(entries: [entry], policy: .after(next)))
+    var relevance: TimelineEntryRelevance? {
+        TimelineEntryRelevance(score: needsAttention ? 90 : 10)
     }
 
-    private func makeEntry() -> PetEntry {
-        guard let pet = PersistenceManager.shared.load() else {
-            return PetEntry(date: Date(), wellness: 100, hunger: 100, happiness: 100,
-                            health: 100, petName: "Flameling", spritePrefix: "baby_flame",
-                            frameCount: 2, mood: .happy, isSick: false)
-        }
-        let tree    = EvolutionTree.load()
+    static func make(from pet: VirtualPet, date: Date) -> PetEntry {
+        let tree = EvolutionTree.load()
         let species = tree.species(for: pet.speciesID)
         return PetEntry(
-            date:         Date(),
+            date:         date,
             wellness:     pet.wellness,
             hunger:       pet.hunger,
             happiness:    pet.happiness,
             health:       pet.health,
+            cleanliness:  pet.cleanlinessScore,
+            hpFraction:   Double(pet.effectiveHP) / Double(max(1, pet.maxHP)),
             petName:      species?.name ?? "???",
             spritePrefix: species?.spritePrefix ?? "baby_flame",
             frameCount:   species?.frameCount ?? 2,
             mood:         PetMood(pet: pet),
-            isSick:       pet.isSick
+            isSick:       pet.isSick,
+            isEgg:        pet.isEgg || pet.isEvolutionEgg
         )
+    }
+
+    static let placeholder = PetEntry(
+        date: Date(), wellness: 80, hunger: 70, happiness: 75, health: 90, cleanliness: 80,
+        hpFraction: 0.8, petName: "Flameling", spritePrefix: "baby_flame", frameCount: 2,
+        mood: .happy, isSick: false, isEgg: false)
+}
+
+// MARK: - PetComplicationProvider
+// Projects the pet's decay forward, so the face stays honest between refreshes
+// and the Smart Stack knows in advance when the pet will need you.
+struct PetComplicationProvider: TimelineProvider {
+
+    func placeholder(in context: Context) -> PetEntry { .placeholder }
+
+    func getSnapshot(in context: Context, completion: @escaping (PetEntry) -> Void) {
+        completion(entries().first ?? .placeholder)
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<PetEntry>) -> Void) {
+        let list = entries()
+        completion(Timeline(entries: list, policy: .after(Date().addingTimeInterval(2 * 3600))))
+    }
+
+    /// Now, then every 30 minutes for four hours.
+    private func entries() -> [PetEntry] {
+        guard let stored = PersistenceManager.shared.load() else { return [.placeholder] }
+        var out: [PetEntry] = []
+        for step in 0...8 {
+            let when = Date().addingTimeInterval(Double(step) * 30 * 60)
+            var projected = stored
+            projected.applyDecay(since: when)
+            out.append(PetEntry.make(from: projected, date: when))
+        }
+        return out
     }
 }
 
@@ -112,115 +138,91 @@ struct PetComplicationEntryView: View {
         case .accessoryCircular:    circularView
         case .accessoryRectangular: rectangularView
         case .accessoryCorner:      cornerView
+        case .accessoryInline:      inlineView
         default:                    circularView
         }
     }
 
+    private var sprite: some View {
+        PixelSpriteView(spritePrefix: entry.spritePrefix, frameCount: entry.frameCount,
+                        pixelSize: 2, isStatic: true)
+    }
+
     // MARK: - Circular
-    // Mood-coloured ring + sprite + mood emoji badge
+    // Wellness ring + sprite. A dot appears when the pet needs you.
     private var circularView: some View {
         ZStack {
-            // Background ring (dim)
             Circle()
-                .stroke(entry.mood.ringColor.opacity(0.25), lineWidth: 3)
-
-            // Filled wellness arc
+                .stroke(entry.mood.ringColor.opacity(0.25), lineWidth: 4)
             Circle()
                 .trim(from: 0, to: CGFloat(entry.wellness) / 100)
-                .stroke(
-                    entry.mood.ringColor,
-                    style: StrokeStyle(lineWidth: 3, lineCap: .round)
-                )
+                .stroke(entry.mood.ringColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-
-            // Sprite (static frame — no TimelineView in complications)
-            PixelSpriteView(
-                spritePrefix: entry.spritePrefix,
-                frameCount:   entry.frameCount,
-                pixelSize:    2,
-                isStatic:     true
-            )
-            .frame(width: 28, height: 28)
-
-            // Mood badge — bottom-right
-            Text(entry.mood.emoji)
-                .font(.system(size: 9))
-                .offset(x: 11, y: 11)
+            sprite
+                .frame(width: 28, height: 28)
+            if entry.needsAttention {
+                Circle()
+                    .fill(Color.red)
+                    .frame(width: 8, height: 8)
+                    .offset(x: 13, y: -13)
+            }
         }
         .padding(2)
+        .widgetAccentable()
     }
 
     // MARK: - Rectangular
-    // Sprite | Name + mood | HP bar
+    // Sprite | name + state | hunger and HP bars
     private var rectangularView: some View {
         HStack(spacing: 6) {
-            // Sprite
-            PixelSpriteView(
-                spritePrefix: entry.spritePrefix,
-                frameCount:   entry.frameCount,
-                pixelSize:    2,
-                isStatic:     true
-            )
-            .frame(width: 28, height: 28)
-
-            // Info column
+            sprite
+                .frame(width: 30, height: 30)
             VStack(alignment: .leading, spacing: 3) {
-                // Name + mood
-                HStack(spacing: 3) {
+                HStack(spacing: 4) {
                     Text(entry.petName)
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white)
+                        .font(.system(size: 12, weight: .heavy, design: .rounded))
                         .lineLimit(1)
-                    Text(entry.mood.emoji)
-                        .font(.system(size: 10))
+                    Text(entry.urgent.uppercased())
+                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                        .foregroundStyle(entry.needsAttention ? Color.red : entry.mood.ringColor)
                 }
-
-                // Hunger bar
-                ComplicationBar(value: entry.hunger,   color: .orange, label: "🍖")
-                // HP bar
-                ComplicationBar(value: entry.health,   color: moodColor, label: "❤️")
+                ComplicationBar(value: entry.hunger, icon: .apple)
+                ComplicationBar(value: Int(entry.hpFraction * 100), icon: .heart)
             }
         }
-        .padding(.horizontal, 2)
+        .widgetAccentable()
     }
 
     // MARK: - Corner
     private var cornerView: some View {
-        PixelSpriteView(
-            spritePrefix: entry.spritePrefix,
-            frameCount:   entry.frameCount,
-            pixelSize:    2,
-            isStatic:     true
-        )
-        .frame(width: 20, height: 20)
-        .widgetLabel {
-            Text("\(entry.petName) \(entry.mood.emoji)")
-                .font(.system(size: 10, weight: .semibold))
-        }
+        sprite
+            .frame(width: 22, height: 22)
+            .widgetLabel {
+                Text("\(entry.petName)  \(entry.urgent)")
+                    .font(.system(size: 10, weight: .semibold))
+            }
     }
 
-    // MARK: - Helpers
-    private var moodColor: Color {
-        entry.mood.ringColor
+    // MARK: - Inline
+    private var inlineView: some View {
+        Text("\(entry.petName): \(entry.urgent)")
     }
 }
 
 // MARK: - ComplicationBar
-private struct ComplicationBar: View {
+struct ComplicationBar: View {
     let value: Int
-    let color: Color
-    let label: String
+    let icon: PixelIcon
 
     var body: some View {
-        HStack(spacing: 3) {
-            Text(label).font(.system(size: 8))
+        HStack(spacing: 4) {
+            PixelIconView(icon: icon, size: 8, color: .white)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(Color.white.opacity(0.15))
-                    RoundedRectangle(cornerRadius: 2)
-                        .fill(color)
-                        .frame(width: geo.size.width * CGFloat(value) / 100)
+                    Capsule().fill(Color.white.opacity(0.2))
+                    Capsule()
+                        .fill(Color.white)
+                        .frame(width: max(2, geo.size.width * CGFloat(min(100, max(0, value))) / 100))
                 }
             }
             .frame(height: 4)
@@ -229,42 +231,29 @@ private struct ComplicationBar: View {
 }
 
 // MARK: - Widget declaration
-// NOTE: Move this file to a dedicated Widget Extension target in Xcode
-// (File > New > Target > Widget Extension) to enable it as a complication.
 struct PetComplicationWidget: Widget {
     let kind = "PetComplication"
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: PetComplicationProvider()) { entry in
             PetComplicationEntryView(entry: entry)
+                .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("WatchPet")
         .description("Your creature at a glance.")
-        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryCorner])
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryCorner, .accessoryInline])
     }
 }
 
 // MARK: - Previews
-#Preview("Circular – Happy", as: .accessoryCircular) {
+#Preview("Circular", as: .accessoryCircular) {
     PetComplicationWidget()
 } timeline: {
-    PetEntry(date: .now, wellness: 85, hunger: 80, happiness: 90,
-             health: 95, petName: "Flameling", spritePrefix: "baby_flame",
-             frameCount: 2, mood: .happy, isSick: false)
-}
-
-#Preview("Circular – Sad", as: .accessoryCircular) {
-    PetComplicationWidget()
-} timeline: {
-    PetEntry(date: .now, wellness: 28, hunger: 15, happiness: 20,
-             health: 40, petName: "Flameling", spritePrefix: "baby_flame",
-             frameCount: 2, mood: .sad, isSick: false)
+    PetEntry.placeholder
 }
 
 #Preview("Rectangular", as: .accessoryRectangular) {
     PetComplicationWidget()
 } timeline: {
-    PetEntry(date: .now, wellness: 72, hunger: 60, happiness: 75,
-             health: 80, petName: "Drakeling", spritePrefix: "child_dragon",
-             frameCount: 2, mood: .happy, isSick: false)
+    PetEntry.placeholder
 }

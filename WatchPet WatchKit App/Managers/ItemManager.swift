@@ -13,12 +13,14 @@ final class ItemManager: ObservableObject {
     // MARK: Published state
     @Published var inventory:      [Item]         = []
     @Published var foodInventory:  FoodInventory  = FoodInventory()
+    @Published var dailyCheckIn:   DailyCheckIn   = DailyCheckIn()
     @Published var coins:          Int            = 0
 
     // MARK: Persistence keys
     private let defaults     = UserDefaults(suiteName: "group.com.watchpet.app") ?? .standard
     private let inventoryKey = "itemInventory_v1"
     private let foodKey      = "foodInventory_v1"
+    private let checkInKey   = "dailyCheckIn_v1"
     private let coinsKey     = "playerCoins_v1"
 
     // MARK: Init
@@ -202,6 +204,19 @@ final class ItemManager: ObservableObject {
         return true
     }
 
+    // MARK: - Daily check-in
+
+    var canClaimDailyCheckIn: Bool { dailyCheckIn.canClaim() }
+
+    /// One guaranteed drop per calendar day. Returns the item, or nil if already claimed today.
+    func claimDailyCheckIn() -> ItemTemplate? {
+        guard dailyCheckIn.canClaim(),
+              let drop = rollItemDrop(source: .dailyCheckIn) else { return nil }
+        dailyCheckIn.claim()
+        addItem(drop.id)
+        return drop
+    }
+
     // MARK: - Persistence
 
     func save() {
@@ -210,6 +225,9 @@ final class ItemManager: ObservableObject {
         }
         if let data = try? JSONEncoder().encode(foodInventory) {
             defaults.set(data, forKey: foodKey)
+        }
+        if let data = try? JSONEncoder().encode(dailyCheckIn) {
+            defaults.set(data, forKey: checkInKey)
         }
         defaults.set(coins, forKey: coinsKey)
     }
@@ -222,6 +240,10 @@ final class ItemManager: ObservableObject {
         if let data = defaults.data(forKey: foodKey),
            let food = try? JSONDecoder().decode(FoodInventory.self, from: data) {
             foodInventory = food
+        }
+        if let data = defaults.data(forKey: checkInKey),
+           let checkIn = try? JSONDecoder().decode(DailyCheckIn.self, from: data) {
+            dailyCheckIn = checkIn
         }
         coins = defaults.integer(forKey: coinsKey)
     }

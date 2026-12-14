@@ -7,11 +7,14 @@ struct WatchPetApp: App {
 
     @WKApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     @StateObject private var petVM = PetViewModel()
+    @StateObject private var fx = FXCenter()
 
     var body: some Scene {
         WindowGroup {
             MainPetView()
                 .environmentObject(petVM)
+                .environmentObject(fx)
+                .environment(\.fx, fx)
                 .onAppear {
                     // Give the AppDelegate a reference so background tasks can update state.
                     appDelegate.petVM = petVM

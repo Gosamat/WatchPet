@@ -2,385 +2,270 @@ import SwiftUI
 import StoreKit
 
 // MARK: - ShopView
-/// In-app store. Shows the daily free-food claim, coin-purchasable items,
-/// and real-money IAP bundles. Optimised for the small watch display.
+/// In-app store in the Pixel Console style: daily claims, coin purchases and real-money packs.
 struct ShopView: View {
 
     @EnvironmentObject var petVM: PetViewModel
     @ObservedObject private var itemManager  = ItemManager.shared
     @ObservedObject private var storeManager = StoreManager.shared
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.fx) private var fx
 
     @State private var selectedSection: ShopSection = .daily
     @State private var purchaseInProgress = false
     @State private var feedbackMessage: String?
 
     enum ShopSection: String, CaseIterable {
-        case daily  = "Daily"
-        case coins  = "Coins"
-        case iap    = "Packs"
+        case daily = "Daily"
+        case coins = "Coins"
+        case iap   = "Packs"
     }
 
-    // MARK: Body
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                // Section tabs
-                sectionPicker
-                    .padding(.horizontal, 4)
-                    .padding(.top, 4)
+            ZStack(alignment: .top) {
+                Theme.bg.ignoresSafeArea()
 
-                Divider().background(Color.white.opacity(0.1))
+                VStack(spacing: 6) {
+                    PixelTabs(options: ShopSection.allCases, title: \.rawValue, selection: $selectedSection)
+                        .padding(.horizontal, 6)
 
-                // Content
-                Group {
                     switch selectedSection {
-                    case .daily:  dailySection
-                    case .coins:  coinShopSection
-                    case .iap:    iapSection
+                    case .daily: dailySection
+                    case .coins: coinShopSection
+                    case .iap:   iapSection
                     }
                 }
+
+                if let msg = feedbackMessage {
+                    PixelBanner(text: msg)
+                        .padding(.top, 4)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+
+                FXOverlay()
             }
             .navigationTitle("Shop")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
-                        .font(.system(size: 12, weight: .semibold))
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    coinsBadge
+                    CoinChip(amount: itemManager.coins)
                 }
             }
-            // Feedback banner
-            .overlay(alignment: .top) {
-                if let msg = feedbackMessage {
-                    Text(msg)
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Color.green.opacity(0.85), in: Capsule())
-                        .padding(.top, 4)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-            }
-            .animation(.easeInOut(duration: 0.3), value: feedbackMessage)
+            .animation(.easeInOut(duration: 0.25), value: feedbackMessage)
         }
     }
 
-    // MARK: - Section picker
-    private var sectionPicker: some View {
-        HStack(spacing: 4) {
-            ForEach(ShopSection.allCases, id: \.self) { section in
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) { selectedSection = section }
-                } label: {
-                    Text(section.rawValue)
-                        .font(.system(size: 10, weight: selectedSection == section ? .bold : .regular))
-                        .foregroundStyle(selectedSection == section ? .black : .white.opacity(0.7))
-                        .padding(.vertical, 4)
-                        .frame(maxWidth: .infinity)
-                        .background(
-                            selectedSection == section ? Color.yellow : Color.white.opacity(0.08),
-                            in: RoundedRectangle(cornerRadius: 6)
-                        )
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    // MARK: - Coins badge
-    private var coinsBadge: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "circle.fill")
-                .foregroundStyle(.yellow)
-                .font(.system(size: 8))
-            Text("\(itemManager.coins)")
-                .font(.system(size: 10, weight: .bold, design: .monospaced))
-                .foregroundStyle(.yellow)
-        }
-    }
-
-    // MARK: - Daily section
+    // MARK: - Daily
     private var dailySection: some View {
         ScrollView {
-            VStack(spacing: 10) {
-                // Free food card
+            VStack(spacing: 8) {
                 dailyFoodCard
-
-                // Daily check-in card
                 dailyCheckInCard
-
-                Spacer(minLength: 20)
             }
-            .padding(.horizontal, 8)
-            .padding(.top, 8)
+            .padding(.horizontal, 6).padding(.bottom, 10)
         }
     }
 
     private var dailyFoodCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("🥩 Daily Food")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(.white)
+        let food = itemManager.foodInventory
+        let remaining = food.remainingToday()
+        let canClaim = remaining > 0
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 5) {
+                PixelIconView(icon: .apple, size: 14, color: Theme.orange)
+                Text("DAILY FOOD").font(.heading(12)).foregroundStyle(Theme.text)
                 Spacer()
-                if itemManager.foodInventory.hasUnlimitedFood {
-                    Text("UNLIMITED")
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundStyle(.black)
-                        .padding(.horizontal, 5).padding(.vertical, 2)
-                        .background(Color.yellow, in: Capsule())
+                if food.hasUnlimitedFood {
+                    Text("UNLIMITED").font(.number(8)).foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 4).padding(.vertical, 1)
+                        .background(RoundedRectangle(cornerRadius: 2).fill(Theme.gold))
                 }
             }
 
-            if itemManager.foodInventory.hasUnlimitedFood {
-                Text("You have unlimited food!")
-                    .font(.system(size: 10))
-                    .foregroundStyle(.white.opacity(0.7))
+            if food.hasUnlimitedFood {
+                Text("Unlimited food unlocked.").font(.label(10)).foregroundStyle(Theme.dim)
             } else {
-                let food = itemManager.foodInventory
-                Text("\(food.freeFoodRemaining)/\(FoodInventory.dailyFreeFood) remaining")
-                    .font(.system(size: 10, design: .monospaced))
-                    .foregroundStyle(.white.opacity(0.7))
-                if food.freeFoodRemaining == 0 {
-                    Text("Resets in \(food.timeUntilRefresh)")
-                        .font(.system(size: 9))
-                        .foregroundStyle(.orange)
+                Text("\(remaining)/\(FoodInventory.dailyFreeFood) left today")
+                    .font(.label(10)).foregroundStyle(Theme.dim)
+                if remaining == 0 {
+                    Text("Resets in \(food.timeUntilRefresh)").font(.label(9)).foregroundStyle(Theme.orange)
                 }
             }
 
-            Button {
-                claimFreeFood()
-            } label: {
-                Text(itemManager.foodInventory.canClaim ? "Claim Free Food" : "Come back tomorrow!")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .background(
-                        itemManager.foodInventory.canClaim
-                            ? LinearGradient(colors: [.orange, .red], startPoint: .leading, endPoint: .trailing)
-                            : LinearGradient(colors: [.gray.opacity(0.4), .gray.opacity(0.3)], startPoint: .leading, endPoint: .trailing),
-                        in: RoundedRectangle(cornerRadius: 10)
-                    )
+            Button { claimFreeFood() } label: {
+                Text(canClaim || food.hasUnlimitedFood ? "CLAIM FOOD" : "COME BACK TOMORROW")
+                    .font(.number(10)).foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, minHeight: 28)
             }
-            .buttonStyle(.plain)
-            .disabled(!itemManager.foodInventory.canClaim)
+            .buttonStyle(PixelButtonStyle(fill: canClaim || food.hasUnlimitedFood ? Theme.orange : Theme.panelHi))
+            .disabled(!(canClaim || food.hasUnlimitedFood))
         }
-        .padding(10)
-        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+        .padding(8)
+        .pixelPanel(fill: Theme.panel, radius: 8)
     }
 
     private var dailyCheckInCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("🎁 Daily Check-In")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(.white)
-            Text("Open the app once per day for a random item drop.")
-                .font(.system(size: 9))
-                .foregroundStyle(.white.opacity(0.55))
-                .fixedSize(horizontal: false, vertical: true)
-            Button {
-                claimDailyCheckIn()
-            } label: {
-                Text("Claim Item")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 7)
-                    .background(
-                        LinearGradient(colors: [.purple, .blue], startPoint: .leading, endPoint: .trailing),
-                        in: RoundedRectangle(cornerRadius: 10)
-                    )
+        let canClaim = itemManager.canClaimDailyCheckIn
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 5) {
+                PixelIconView(icon: .star, size: 14, color: Theme.purple)
+                Text("DAILY CHECK-IN").font(.heading(12)).foregroundStyle(Theme.text)
             }
-            .buttonStyle(.plain)
+            Text("One random item drop per day.")
+                .font(.label(9)).foregroundStyle(Theme.dim)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button { claimDailyCheckIn() } label: {
+                Text(canClaim ? "CLAIM ITEM" : "COME BACK TOMORROW")
+                    .font(.number(10)).foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, minHeight: 28)
+            }
+            .buttonStyle(PixelButtonStyle(fill: canClaim ? Theme.purple : Theme.panelHi))
+            .disabled(!canClaim)
         }
-        .padding(10)
-        .background(Color.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+        .padding(8)
+        .pixelPanel(fill: Theme.panel, radius: 8)
     }
 
-    // MARK: - Coin shop section
+    // MARK: - Coin shop
     private var coinShopSection: some View {
-        let coinItems = ItemCatalog.all.filter { $0.shopPriceCoins > 0 }
-        return List(coinItems) { template in
-            coinShopRow(template)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets(top: 4, leading: 6, bottom: 4, trailing: 6))
+        ScrollView {
+            LazyVStack(spacing: 5) {
+                ForEach(ItemCatalog.all.filter { $0.shopPriceCoins > 0 }) { template in
+                    coinShopRow(template)
+                }
+            }
+            .padding(.horizontal, 6).padding(.bottom, 10)
         }
-        .listStyle(.plain)
     }
 
     private func coinShopRow(_ template: ItemTemplate) -> some View {
-        HStack(spacing: 8) {
-            Text(template.emoji).font(.system(size: 20))
-
+        let affordable = itemManager.coins >= template.shopPriceCoins
+        return HStack(spacing: 7) {
+            PixelIconView(icon: template.pixelIcon, size: 20, color: template.rarity.tint)
+                .frame(width: 26)
             VStack(alignment: .leading, spacing: 1) {
-                Text(template.name)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white)
-                Text(template.description)
-                    .font(.system(size: 9))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .lineLimit(1)
+                Text(template.name).font(.heading(11)).foregroundStyle(Theme.text).lineLimit(1)
+                Text(template.description).font(.label(9)).foregroundStyle(Theme.dim).lineLimit(1)
             }
-            Spacer()
-
-            Button {
-                buyCoinItem(template)
-            } label: {
-                HStack(spacing: 2) {
-                    Image(systemName: "circle.fill")
-                        .font(.system(size: 8))
-                        .foregroundStyle(.yellow)
-                    Text("\(template.shopPriceCoins)")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundStyle(.yellow)
+            Spacer(minLength: 2)
+            Button { buyCoinItem(template) } label: {
+                HStack(spacing: 3) {
+                    PixelIconView(icon: .coin, size: 10, color: Theme.ink)
+                    Text("\(template.shopPriceCoins)").font(.number(10)).foregroundStyle(Theme.ink)
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color.yellow.opacity(0.15), in: Capsule())
+                .padding(.horizontal, 6).frame(minHeight: 22)
             }
-            .buttonStyle(.plain)
-            .disabled(itemManager.coins < template.shopPriceCoins)
+            .buttonStyle(PixelButtonStyle(fill: affordable ? Theme.gold : Theme.panelHi))
+            .disabled(!affordable)
         }
+        .padding(6)
+        .pixelPanel(fill: Theme.panel, radius: 6)
     }
 
-    // MARK: - IAP section
+    // MARK: - IAP
+    @ViewBuilder
     private var iapSection: some View {
-        Group {
-            if storeManager.products.isEmpty {
-                VStack(spacing: 8) {
-                    Spacer()
-                    if storeManager.isLoadingProducts {
-                        ProgressView()
-                    } else {
-                        Text("Store unavailable")
-                            .font(.system(size: 12))
-                            .foregroundStyle(.white.opacity(0.5))
-                        Button("Retry") {
-                            Task { await storeManager.loadProducts() }
-                        }
-                        .font(.system(size: 11))
+        if storeManager.products.isEmpty {
+            VStack(spacing: 8) {
+                Spacer()
+                if storeManager.isLoadingProducts {
+                    ProgressView()
+                } else {
+                    Text("STORE UNAVAILABLE").font(.heading(12)).foregroundStyle(Theme.text)
+                    Button { Task { await storeManager.loadProducts() } } label: {
+                        Text("RETRY").font(.number(10)).foregroundStyle(Theme.ink)
+                            .padding(.horizontal, 12).frame(minHeight: 26)
                     }
-                    Spacer()
+                    .buttonStyle(PixelButtonStyle(fill: Theme.gold))
                 }
-            } else {
-                List {
-                    ForEach(storeManager.products) { product in
-                        iapRow(product)
-                            .listRowBackground(Color.clear)
-                            .listRowInsets(EdgeInsets(top: 4, leading: 6, bottom: 4, trailing: 6))
+                Spacer()
+            }
+            .frame(maxWidth: .infinity)
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 5) {
+                    ForEach(storeManager.products) { product in iapRow(product) }
+                    Button { Task { await storeManager.restorePurchases() } } label: {
+                        Text("RESTORE PURCHASES").font(.label(9)).foregroundStyle(Theme.dim)
+                            .frame(maxWidth: .infinity, minHeight: 24)
                     }
-                    Section {
-                        Button("Restore Purchases") {
-                            Task { await storeManager.restorePurchases() }
-                        }
-                        .font(.system(size: 10))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                    }
+                    .buttonStyle(.plain)
                 }
-                .listStyle(.plain)
+                .padding(.horizontal, 6).padding(.bottom, 10)
             }
         }
     }
 
     private func iapRow(_ product: Product) -> some View {
         let isPurchased = storeManager.purchasedProductIDs.contains(product.id)
-        return HStack(spacing: 8) {
-            // Icon
-            iapIcon(for: product.id)
-
-            // Details
+        let (icon, color) = iapStyle(for: product.id)
+        return HStack(spacing: 7) {
+            PixelIconView(icon: icon, size: 20, color: color).frame(width: 26)
             VStack(alignment: .leading, spacing: 1) {
-                Text(product.displayName)
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white)
-                Text(product.description)
-                    .font(.system(size: 9))
-                    .foregroundStyle(.white.opacity(0.5))
-                    .lineLimit(2)
+                Text(product.displayName).font(.heading(11)).foregroundStyle(Theme.text).lineLimit(1)
+                Text(product.description).font(.label(9)).foregroundStyle(Theme.dim).lineLimit(2)
             }
-            Spacer()
-
-            // Buy / owned button
+            Spacer(minLength: 2)
             if isPurchased {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(.green)
-                    .font(.system(size: 16))
+                PixelIconView(icon: .check, size: 16, color: Theme.green)
             } else {
-                Button {
-                    Task { await buyIAPProduct(product) }
-                } label: {
-                    Text(product.displayPrice)
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            LinearGradient(colors: [.blue, .purple], startPoint: .leading, endPoint: .trailing),
-                            in: Capsule()
-                        )
+                Button { Task { await buyIAPProduct(product) } } label: {
+                    Text(product.displayPrice).font(.number(10)).foregroundStyle(Theme.ink)
+                        .padding(.horizontal, 6).frame(minHeight: 22)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PixelButtonStyle(fill: Theme.gold))
                 .disabled(purchaseInProgress)
             }
         }
+        .padding(6)
+        .pixelPanel(fill: Theme.panel, radius: 6)
     }
 
-    @ViewBuilder
-    private func iapIcon(for productID: String) -> some View {
-        let (emoji, color): (String, Color) = {
-            switch productID {
-            case StoreManager.ProductID.fullGameUnlock:   return ("🐉", .cyan)
-            case StoreManager.ProductID.themeGameboy:     return ("🎮", .green)
-            case StoreManager.ProductID.themeVirtualBoy:  return ("🔴", .red)
-            case StoreManager.ProductID.themeOLED:        return ("⬛️", .white)
-            case StoreManager.ProductID.themeSakura:      return ("🌸", .pink)
-            case StoreManager.ProductID.themeHalloween:   return ("🎃", .orange)
-            case StoreManager.ProductID.themeWinter:      return ("❄️", .blue)
-            default:                                      return ("📦", .gray)
-            }
-        }()
-        Text(emoji)
-            .font(.system(size: 20))
-            .frame(width: 30, height: 30)
-            .background(color.opacity(0.15), in: RoundedRectangle(cornerRadius: 8))
+    private func iapStyle(for productID: String) -> (PixelIcon, Color) {
+        switch productID {
+        case StoreManager.ProductID.fullGameUnlock:   return (.paw, Theme.cyan)
+        case StoreManager.ProductID.themeGameboy:     return (.pulse, Theme.green)
+        case StoreManager.ProductID.themeVirtualBoy:  return (.pulse, Theme.red)
+        case StoreManager.ProductID.themeOLED:        return (.pulse, Theme.text)
+        case StoreManager.ProductID.themeSakura:      return (.sparkle, Theme.pink)
+        case StoreManager.ProductID.themeHalloween:   return (.flame, Theme.orange)
+        case StoreManager.ProductID.themeWinter:      return (.sparkle, Theme.blue)
+        default:                                      return (.bag, Theme.dim)
+        }
     }
 
     // MARK: - Actions
-
     private func claimFreeFood() {
-        let claimed = itemManager.claimDailyFreeFood()
-        if claimed {
-            showFeedback("Kibble added to bag!")
-        }
+        if itemManager.claimDailyFreeFood() { showFeedback("Kibble added to bag") }
     }
 
     private func claimDailyCheckIn() {
-        if let drop = itemManager.rollItemDrop(source: .dailyCheckIn) {
-            itemManager.addItem(drop.id)
-            showFeedback("Got \(drop.emoji) \(drop.name)!")
-        }
+        guard let drop = itemManager.claimDailyCheckIn() else { return }
+        fx?.burst(.confetti, at: CGPoint(x: 0.5, y: 0.45), count: 22, spread: 1.3, life: 1.0)
+        HapticManager.shared.playSuccess()
+        showFeedback("Got \(drop.name)")
     }
 
     private func buyCoinItem(_ template: ItemTemplate) {
         guard itemManager.coins >= template.shopPriceCoins else { return }
         itemManager.coins -= template.shopPriceCoins
         itemManager.addItem(template.id)
-        showFeedback("Bought \(template.name)!")
+        fx?.burst(.coins, at: CGPoint(x: 0.5, y: 0.5), count: 16, spread: 1.2)
+        fx?.float("-\(template.shopPriceCoins)", at: CGPoint(x: 0.8, y: 0.15), color: Theme.gold, size: 14)
+        HapticManager.shared.playSuccess()
+        showFeedback("Bought \(template.name)")
     }
 
     private func buyIAPProduct(_ product: Product) async {
         purchaseInProgress = true
         defer { purchaseInProgress = false }
-        let success = await storeManager.purchase(product)
-        if success {
-            showFeedback("Purchase complete!")
+        if await storeManager.purchase(product) {
+            showFeedback("Purchase complete")
         } else if let err = storeManager.lastPurchaseError {
             showFeedback(err)
         }
@@ -388,9 +273,7 @@ struct ShopView: View {
 
     private func showFeedback(_ message: String) {
         feedbackMessage = message
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-            feedbackMessage = nil
-        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { feedbackMessage = nil }
     }
 }
 

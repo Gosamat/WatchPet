@@ -39,44 +39,124 @@ private struct PhoneSpecies: Identifiable {
     let moves: [(name: String, power: Int)]
 }
 
+// BEGIN GENERATED SPECIES (Tools/build_assets.py)
 private let allSpecies: [PhoneSpecies] = [
-    .init(id: "baby_flame",   name: "Flameling",  stage: 0,
+    .init(id: "baby_flame", name: "Flameling", stage: 0,
           description: "A feisty little flame lizard. Its tiny horn glows when excited.",
           moves: [("Tackle", 10), ("Ember", 14)]),
-    .init(id: "baby_sprout",  name: "Sproutling", stage: 0,
-          description: "A round green blob with a single leaf on its head. Loves sunlight.",
-          moves: [("Tackle", 10), ("Leaf Slap", 12)]),
-    .init(id: "baby_spark",   name: "Sparky",     stage: 0,
-          description: "A tiny cube with a bouncy antenna. Buzzes with static electricity.",
-          moves: [("Tackle", 10), ("Zap", 13)]),
-    .init(id: "baby_shadow",  name: "Shady",      stage: 0,
+    .init(id: "baby_shadow", name: "Shady", stage: 0,
           description: "A dark teardrop with glowing purple eyes. It watches everything silently.",
           moves: [("Tackle", 10), ("Glare", 12)]),
-    .init(id: "child_dragon", name: "Drakeling",  stage: 1,
+    .init(id: "baby_spark", name: "Sparky", stage: 0,
+          description: "A tiny cube with a bouncy antenna. Buzzes with static electricity.",
+          moves: [("Tackle", 10), ("Zap", 13)]),
+    .init(id: "baby_sprout", name: "Sproutling", stage: 0,
+          description: "A round green blob with a single leaf on its head. Loves sunlight.",
+          moves: [("Tackle", 10), ("Leaf Slap", 12)]),
+    .init(id: "child_bytebun", name: "Bytebun", stage: 1,
+          description: "A pocket robot bunny that hums in binary.",
+          moves: [("Scratch", 18), ("Zap", 22), ("Shock Pulse", 28)]),
+    .init(id: "child_circuit", name: "Circuiton", stage: 1,
+          description: "A robot-like creature with a glowing visor. Processes battles like code.",
+          moves: [("Scratch", 18), ("Shock", 24), ("Sprint", 22)]),
+    .init(id: "child_dragon", name: "Drakeling", stage: 1,
           description: "A growing dragon with wing nubs. Its roar can scorch the air.",
           moves: [("Scratch", 18), ("Ember", 20), ("Bite", 28)]),
-    .init(id: "child_flora",  name: "Florakat",   stage: 1,
+    .init(id: "child_ember", name: "Cindercat", stage: 1,
+          description: "A cat made of embers. It never sits still.",
+          moves: [("Scratch", 18), ("Ember", 22), ("Flame Lash", 28)]),
+    .init(id: "child_flora", name: "Florakat", stage: 1,
           description: "A cat-like creature adorned with leaves and vines. Stealthy and fast.",
           moves: [("Scratch", 18), ("Vine Whip", 22), ("Cute Eyes", 25)]),
-    .init(id: "child_circuit",name: "Circuiton",  stage: 1,
-          description: "A robotic owl with spinning gears and circuit-board wings.",
-          moves: [("Scratch", 18), ("Shock Pulse", 21), ("Overclock", 26)]),
-    .init(id: "child_phantom",name: "Phantomix",  stage: 1,
-          description: "A ghostly cat wreathed in shadow flames. Phases through walls.",
-          moves: [("Scratch", 18), ("Shadow Claw", 23), ("Terror Gaze", 24)]),
-    .init(id: "adult_inferno",name: "Infernox",   stage: 2,
-          description: "A towering fire dragon whose wings blot out the sun.",
-          moves: [("Blazing Fist", 40), ("Inferno Breath", 45), ("Dragon Rage", 50)]),
-    .init(id: "adult_gaia",   name: "Gaiathorn",  stage: 2,
-          description: "An ancient tree-beast crowned with flowering horns.",
-          moves: [("Root Slam", 38), ("Petal Storm", 42), ("Nature's Wrath", 48)]),
-    .init(id: "adult_voltron",name: "Voltronix",  stage: 2,
-          description: "A mechanical giant bristling with plasma cannons.",
-          moves: [("Plasma Burst", 40), ("Circuit Storm", 44), ("Overcharge", 52)]),
-    .init(id: "adult_eclipse",name: "Eclipsion",  stage: 2,
-          description: "A void-born wraith that eclipses light wherever it drifts.",
-          moves: [("Shadow Surge", 42), ("Void Pulse", 46), ("Eclipse Beam", 55)]),
+    .init(id: "child_gloomkit", name: "Gloomkit", stage: 1,
+          description: "A shy shadow kitten that glows when petted.",
+          moves: [("Scratch", 18), ("Glare", 22), ("Shadow Claw", 28)]),
+    .init(id: "child_phantom", name: "Phantling", stage: 1,
+          description: "A floating dark creature with cape-like wings. It drifts through shadows.",
+          moves: [("Scratch", 18), ("Shadow Claw", 26), ("Insight", 22)]),
+    .init(id: "child_thorn", name: "Thornback", stage: 1,
+          description: "A bristling thorn-armored boar. Do not hug.",
+          moves: [("Scratch", 18), ("Vine Whip", 22), ("Thorn Strike", 28)]),
+    .init(id: "adult_bloom", name: "Bloomqueen", stage: 2,
+          description: "Petals open wherever she walks. The air smells of spring.",
+          moves: [("Thorn Strike", 38), ("Leaf Storm", 44), ("Solar Bloom", 50)]),
+    .init(id: "adult_briar", name: "Briarlord", stage: 2,
+          description: "Armored in thorns, crowned in horns. The forest obeys.",
+          moves: [("Thorn Strike", 38), ("Leaf Storm", 44), ("Solar Bloom", 50), ("Vine Whip", 24)]),
+    .init(id: "adult_eclipse", name: "Eclipsion", stage: 2,
+          description: "A vast dark entity with many watching eyes. It consumes light itself.",
+          moves: [("Void Surge", 44), ("Shadow Claw", 26), ("Insight", 32), ("Glare", 12)]),
+    .init(id: "adult_elderoak", name: "Elderoak", stage: 2,
+          description: "A walking tree older than the hills. It remembers everything.",
+          moves: [("Thorn Strike", 38), ("Leaf Storm", 44), ("Solar Bloom", 50)]),
+    .init(id: "adult_gaia", name: "Gaiathorn", stage: 2,
+          description: "A majestic nature beast with great antlers. The forest bows to its presence.",
+          moves: [("Thorn Strike", 38), ("Vine Whip", 22), ("Cute Eyes", 28), ("Charm", 15)]),
+    .init(id: "adult_glitch", name: "Glitchking", stage: 2,
+          description: "Flickers between frames. Always one step ahead of you.",
+          moves: [("Shock Pulse", 38), ("Overclock", 44), ("Plasma Burst", 50), ("Zap", 24)]),
+    .init(id: "adult_inferno", name: "Infernus", stage: 2,
+          description: "A full-grown fire dragon. Its wings spread embers across the sky.",
+          moves: [("Fire Blast", 45), ("Bite", 30), ("Ember", 20), ("Sprint", 22)]),
+    .init(id: "adult_magma", name: "Magmadon", stage: 2,
+          description: "A living lava flow with a temper to match.",
+          moves: [("Flame Lash", 38), ("Inferno Breath", 44), ("Meteor Crash", 50), ("Ember", 24)]),
+    .init(id: "adult_mecha", name: "Mechabun", stage: 2,
+          description: "A giant robot bunny. Its hug cannon is set to cuddle.",
+          moves: [("Shock Pulse", 38), ("Overclock", 44), ("Plasma Burst", 50), ("Zap", 24)]),
+    .init(id: "adult_nexus", name: "Nexus", stage: 2,
+          description: "A hovering mind of light that links every gadget around it.",
+          moves: [("Shock Pulse", 38), ("Overclock", 44), ("Plasma Burst", 50)]),
+    .init(id: "adult_nightmare", name: "Nightfox", stage: 2,
+          description: "Wears bad dreams like a scarf and somehow makes it adorable.",
+          moves: [("Shadow Claw", 38), ("Void Pulse", 44), ("Eclipse Beam", 50), ("Glare", 24)]),
+    .init(id: "adult_phoenix", name: "Phoenyx", stage: 2,
+          description: "Reborn from its own ashes a little wiser each time.",
+          moves: [("Flame Lash", 38), ("Inferno Breath", 44), ("Meteor Crash", 50), ("Ember", 24)]),
+    .init(id: "adult_reaper", name: "Duskreaper", stage: 2,
+          description: "Arrives at dusk. Leaves nothing but quiet.",
+          moves: [("Shadow Claw", 38), ("Void Pulse", 44), ("Eclipse Beam", 50), ("Glare", 24)]),
+    .init(id: "adult_umbra", name: "Umbraxis", stage: 2,
+          description: "A void scholar. Reads minds the way you read menus.",
+          moves: [("Shadow Claw", 38), ("Void Pulse", 44), ("Eclipse Beam", 50)]),
+    .init(id: "adult_voltron", name: "Voltronix", stage: 2,
+          description: "A towering mech with electric wings. Its power output is off the charts.",
+          moves: [("Thunder", 42), ("Shock", 24), ("Sprint", 22), ("Tackle", 20)]),
+    .init(id: "adult_wyrm", name: "Emberwyrm", stage: 2,
+          description: "A fire serpent that rides the heat of its own flight.",
+          moves: [("Flame Lash", 38), ("Inferno Breath", 44), ("Meteor Crash", 50), ("Ember", 24)]),
+    .init(id: "cragpup", name: "Cragpup", stage: 3,
+          description: "A stony pup. Bites like a landslide.",
+          moves: [("Zip Dash", 9), ("Sprint", 16), ("Tackle", 10)]),
+    .init(id: "fungoro", name: "Fungoro", stage: 3,
+          description: "Releases sleepy spores. Do not sniff.",
+          moves: [("Charm", 9), ("Cute Eyes", 16), ("Tackle", 10)]),
+    .init(id: "gloomling", name: "Gloomling", stage: 3,
+          description: "Lurks in corners. Mostly harmless. Mostly.",
+          moves: [("Insight", 9), ("Tackle", 10)]),
+    .init(id: "magmaw", name: "Magmaw", stage: 3,
+          description: "A walking volcano. Boss of the caves.",
+          moves: [("Bite", 17), ("Blazing Fist", 28), ("Scratch", 9)]),
+    .init(id: "mossback", name: "Mossback", stage: 3,
+          description: "Slow, stubborn and carrying a whole forest.",
+          moves: [("Insight", 9), ("Psybeam", 17), ("Tackle", 10)]),
+    .init(id: "rattlebone", name: "Rattlebone", stage: 3,
+          description: "Rattles when it's angry. Always angry.",
+          moves: [("Scratch", 9), ("Bite", 17), ("Tackle", 10)]),
+    .init(id: "slimeko", name: "Slimeko", stage: 3,
+          description: "A bouncy puddle with big opinions.",
+          moves: [("Charm", 9), ("Tackle", 10)]),
+    .init(id: "voidwyrm", name: "Voidwyrm", stage: 3,
+          description: "Something old woke up. It is hungry.",
+          moves: [("Psybeam", 17), ("Mind Blast", 27), ("Cosmic Ray", 37), ("Insight", 9)]),
+    .init(id: "wispurr", name: "Wispurr", stage: 3,
+          description: "A ghost cat from nowhere. Purrs through walls.",
+          moves: [("Cute Eyes", 16), ("Fluff Slam", 26), ("Charm", 9)]),
+    .init(id: "zapbat", name: "Zapbat", stage: 3,
+          description: "Flaps in circles and zaps whatever it touches.",
+          moves: [("Zip Dash", 9), ("Tackle", 10)]),
 ]
+// END GENERATED SPECIES
 
 // MARK: - Compendium Tab
 struct CompendiumTabView: View {
@@ -111,11 +191,11 @@ struct CompendiumTabView: View {
                     .padding(.horizontal)
 
                     // Grid by stage
-                    ForEach(0..<3) { stage in
+                    ForEach(0..<4) { stage in
                         let stageSpecies = allSpecies.filter { $0.stage == stage }
                         if !stageSpecies.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text(["Baby Forms", "Child Forms", "Adult Forms"][stage])
+                                Text(["Baby Forms", "Child Forms", "Adult Forms", "Wild Monsters"][stage])
                                     .font(.headline)
                                     .padding(.horizontal)
 
@@ -177,7 +257,7 @@ private struct CompendiumCard: View {
     let isDiscovered: Bool
 
     var stageColor: Color {
-        [Color.neonGreen, Color.accentBlue, Color.accentViolet][species.stage]
+        [Color.neonGreen, Color.accentBlue, Color.accentViolet, Color.orange][min(species.stage, 3)]
     }
 
     var body: some View {
@@ -220,23 +300,51 @@ private struct CompendiumCard: View {
     }
 
     // Quick emoji stand-in per species until full art assets are bundled
+// BEGIN GENERATED EMOJI
     private var speciesEmoji: String {
         switch species.id {
-        case "baby_flame":    return "🔥"
-        case "baby_sprout":   return "🌱"
-        case "baby_spark":    return "⚡️"
-        case "baby_shadow":   return "👁"
-        case "child_dragon":  return "🐉"
-        case "child_flora":   return "🌿"
+        case "baby_flame": return "🔥"
+        case "baby_sprout": return "🌱"
+        case "baby_spark": return "⚡️"
+        case "baby_shadow": return "👁"
+        case "child_dragon": return "🐉"
+        case "child_flora": return "🌿"
         case "child_circuit": return "🤖"
         case "child_phantom": return "👻"
         case "adult_inferno": return "🌋"
-        case "adult_gaia":    return "🌳"
+        case "adult_gaia": return "🌳"
         case "adult_voltron": return "⚙️"
         case "adult_eclipse": return "🌑"
+        case "child_ember": return "🐈"
+        case "child_thorn": return "🐗"
+        case "child_bytebun": return "🐰"
+        case "child_gloomkit": return "🐱"
+        case "adult_wyrm": return "🐍"
+        case "adult_bloom": return "🌸"
+        case "adult_nexus": return "💠"
+        case "adult_reaper": return "💀"
+        case "adult_phoenix": return "🦅"
+        case "adult_magma": return "🪨"
+        case "adult_briar": return "🌵"
+        case "adult_elderoak": return "🌲"
+        case "adult_mecha": return "🦾"
+        case "adult_glitch": return "👾"
+        case "adult_nightmare": return "🦊"
+        case "adult_umbra": return "🕳️"
+        case "slimeko": return "🟢"
+        case "gloomling": return "🌚"
+        case "zapbat": return "🦇"
+        case "mossback": return "🐢"
+        case "rattlebone": return "☠️"
+        case "fungoro": return "🍄"
+        case "cragpup": return "🐕"
+        case "wispurr": return "😸"
+        case "magmaw": return "🌋"
+        case "voidwyrm": return "🐲"
         default:              return "❓"
         }
     }
+    // END GENERATED EMOJI
 }
 
 // MARK: - Species Detail Sheet
@@ -244,9 +352,9 @@ private struct SpeciesDetailSheet: View {
     let species: PhoneSpecies
     @Environment(\.dismiss) private var dismiss
 
-    var stageLabel: String { ["Baby", "Child", "Adult"][species.stage] }
+    var stageLabel: String { ["Baby", "Child", "Adult", "Wild"][min(species.stage, 3)] }
     var stageColor: Color {
-        [Color.neonGreen, Color.accentBlue, Color.accentViolet][species.stage]
+        [Color.neonGreen, Color.accentBlue, Color.accentViolet, Color.orange][min(species.stage, 3)]
     }
 
     var body: some View {

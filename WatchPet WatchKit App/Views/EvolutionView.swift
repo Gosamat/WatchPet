@@ -5,6 +5,7 @@ struct EvolutionView: View {
 
     @EnvironmentObject var petVM: PetViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.fx) private var fx
 
     @State private var ringPulse  = false
     @State private var titleGlow  = false
@@ -109,6 +110,9 @@ struct EvolutionView: View {
                         HStack(spacing: 8) {
                             // Power-up Evolve button
                             Button {
+                                fx?.flash(Color(red: 1.00, green: 0.84, blue: 0.00), peak: 0.8, duration: 0.6)
+                                fx?.burst(.sparkles, at: CGPoint(x: 0.5, y: 0.5), count: 24, spread: 1.4, life: 1.0)
+                                HapticManager.shared.playSuccess()
                                 petVM.triggerEvolution()
                             } label: {
                                 Text("EVOLVE!")
