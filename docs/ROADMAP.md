@@ -1,4 +1,4 @@
-# TOKIBOO roadmap to v1
+# DIALSPROUT roadmap to v1
 
 Audit of repo state on branch `agent/finish-v1` (based on `claude/port-pass2`, commit d98657e plus this branch's work).
 Sizes: **S** under 2h, **M** half a day, **L** multi-day. Owner column: **Agent** = doable on Windows without Xcode, **Mac** = needs Xcode or a device, **Owner** = needs the owner's accounts or decisions.

@@ -1,10 +1,10 @@
 # DIALSPROUT | owner choice screened 2026-12-14
 
-**Rename on hold.** [Dial Sprout](https://dialsprout.com/) markets missed-call
+**Owner approved DIALSPROUT on 2026-12-14.** [Dial Sprout](https://dialsprout.com/) markets missed-call
 recovery software for local businesses. The exact `.com` is in use, not parked.
-Its name matches the proposed spelling after removing the space. Different
-market from a wrist pet, but existing commercial use warrants owner review.
-No display, signing, listing or art change. Neither name is cleared for launch.
+Its name matches after removing the space. The owner accepted the different
+market for development, not as legal clearance. Complete the
+[pre-release rights check](OWNER_VERIFY.md). Signing identifiers remain unchanged.
 
 ## Store and trademark checks
 
@@ -35,9 +35,9 @@ Generic Instagram pages and blocked TikTok requests are inconclusive.
 | dialsprot | [404](https://rdap.verisign.com/com/v1/domain/dialsprot.com) | [404](https://pubapi.registry.google/rdap/domain/dialsprot.app) | [Generic](https://www.instagram.com/dialsprot/) | [403](https://www.tiktok.com/@dialsprot) | [404](https://www.youtube.com/@dialsprot) | [404](https://github.com/dialsprot) |
 | dial-sprout | [404](https://rdap.verisign.com/com/v1/domain/dial-sprout.com) | [404](https://pubapi.registry.google/rdap/domain/dial-sprout.app) | N/A | N/A | [404](https://www.youtube.com/@dial-sprout) | [404](https://github.com/dial-sprout) |
 
-## TOKIBOO | previous choice, still configured
+## TOKIBOO | superseded, historical screen
 
-**Hold publication.** Owner chose TOKIBOO, without the “c”. An exact title
+Owner previously chose TOKIBOO, without the “c”. An exact title
 already exists in the same category. Capitalization does not distinguish it.
 
 | Quick screen, 2026-12-14 | Evidence |

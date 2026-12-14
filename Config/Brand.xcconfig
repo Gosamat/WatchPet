@@ -1,5 +1,5 @@
 // Include from each target's Debug and Release configuration.
-PET_DISPLAY_NAME = TOKIBOO
+PET_DISPLAY_NAME = DIALSPROUT
 // Set to the published policy before distribution. Use https:/$()/host/path to escape the comment delimiter.
 PET_PRIVACY_URL =
 INFOPLIST_KEY_CFBundleDisplayName = $(PET_DISPLAY_NAME)
