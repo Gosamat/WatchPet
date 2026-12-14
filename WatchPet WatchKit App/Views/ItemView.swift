@@ -1,20 +1,17 @@
 import SwiftUI
 
 // MARK: - ItemView
-/// Watch-optimised inventory management screen.
-/// Shows tabs for Food, Medicine, Stat Boosters, and Equipment.
-/// Consumables can be used directly on the pet; equipment can be equipped/unequipped.
+/// Inventory screen in the Pixel Console style. Tabs for Food, Medicine, Boosters and Gear.
+/// Consumables are used on the pet; equipment is equipped or removed.
 struct ItemView: View {
 
     @EnvironmentObject var petVM: PetViewModel
     @ObservedObject  private var itemManager = ItemManager.shared
     @Environment(\.dismiss) private var dismiss
 
-    // Which category tab is selected
     @State private var selectedTab: ItemTab = .food
-    @State private var confirmUseItem: Item?    // pending use confirmation
-    @State private var showUsedBanner = false
-    @State private var usedBannerText = ""
+    @State private var confirmUseItem: Item?
+    @State private var bannerText: String?
 
     enum ItemTab: String, CaseIterable {
         case food = "Food"
@@ -23,29 +20,30 @@ struct ItemView: View {
         case equipment = "Gear"
     }
 
-    // MARK: Body
     var body: some View {
         NavigationStack {
-            VStack(spacing: 0) {
-                // Tab picker
-                tabPicker
-                    .padding(.horizontal, 4)
-                    .padding(.top, 4)
+            ZStack(alignment: .top) {
+                Theme.bg.ignoresSafeArea()
 
-                Divider().background(Color.white.opacity(0.1))
+                VStack(spacing: 6) {
+                    PixelTabs(options: ItemTab.allCases, title: \.rawValue, selection: $selectedTab)
+                        .padding(.horizontal, 6)
+                    itemList
+                }
 
-                // Item list
-                itemList
+                if let text = bannerText {
+                    PixelBanner(text: text)
+                        .padding(.top, 4)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
             }
             .navigationTitle("Items")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { dismiss() }
-                        .font(.system(size: 12, weight: .semibold))
                 }
             }
-            // Use confirmation
             .confirmationDialog(
                 "Use \(confirmUseItem.flatMap { ItemCatalog.template(for: $0.templateID)?.name } ?? "item")?",
                 isPresented: Binding(get: { confirmUseItem != nil }, set: { if !$0 { confirmUseItem = nil } }),
@@ -56,58 +54,35 @@ struct ItemView: View {
                     Button("Cancel", role: .cancel) { confirmUseItem = nil }
                 }
             }
-            // Feedback banner
-            .overlay(alignment: .top) {
-                if showUsedBanner {
-                    Text(usedBannerText)
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
-                        .background(Color.green.opacity(0.85), in: Capsule())
-                        .padding(.top, 4)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                }
-            }
-            .animation(.easeInOut(duration: 0.3), value: showUsedBanner)
+            .animation(.easeInOut(duration: 0.25), value: bannerText)
         }
     }
 
-    // MARK: - Tab picker
-    private var tabPicker: some View {
-        HStack(spacing: 4) {
-            ForEach(ItemTab.allCases, id: \.self) { tab in
-                Button {
-                    withAnimation(.easeInOut(duration: 0.15)) { selectedTab = tab }
-                } label: {
-                    Text(tab.rawValue)
-                        .font(.system(size: 10, weight: selectedTab == tab ? .bold : .regular))
-                        .foregroundStyle(selectedTab == tab ? .black : .white.opacity(0.7))
-                        .padding(.vertical, 4)
-                        .frame(maxWidth: .infinity)
-                        .background(
-                            selectedTab == tab ? Color.accentColor : Color.white.opacity(0.08),
-                            in: RoundedRectangle(cornerRadius: 6)
-                        )
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    // MARK: - Item list
+    // MARK: - List
     @ViewBuilder
     private var itemList: some View {
         let items = currentTabItems
         if items.isEmpty {
-            emptyState
-        } else {
-            List(items) { item in
-                itemRow(item)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 6, bottom: 4, trailing: 6))
+            VStack(spacing: 6) {
+                Spacer()
+                PixelIconView(icon: .bag, size: 28, color: Theme.dim)
+                Text("NO ITEMS").font(.heading(13)).foregroundStyle(Theme.text)
+                Text("Visit the shop for more.").font(.label(10)).foregroundStyle(Theme.dim)
+                    .multilineTextAlignment(.center)
+                Spacer()
             }
-            .listStyle(.plain)
+            .frame(maxWidth: .infinity)
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 5) {
+                    ForEach(items) { item in
+                        if let template = ItemCatalog.template(for: item.templateID) {
+                            itemRow(item, template)
+                        }
+                    }
+                }
+                .padding(.horizontal, 6).padding(.bottom, 8)
+            }
         }
     }
 
@@ -120,132 +95,57 @@ struct ItemView: View {
         }
     }
 
-    // MARK: - Item row
-    private func itemRow(_ item: Item) -> some View {
-        guard let template = ItemCatalog.template(for: item.templateID) else {
-            return AnyView(EmptyView())
-        }
-        return AnyView(
-            HStack(spacing: 8) {
-                // Emoji + rarity dot
-                ZStack(alignment: .bottomTrailing) {
-                    Text(template.emoji)
-                        .font(.system(size: 22))
-                    Circle()
-                        .fill(rarityColor(template.rarity))
-                        .frame(width: 6, height: 6)
-                        .offset(x: 2, y: 2)
-                }
-                .frame(width: 30)
+    private func itemRow(_ item: Item, _ template: ItemTemplate) -> some View {
+        HStack(spacing: 7) {
+            PixelIconView(icon: template.pixelIcon, size: 20, color: template.rarity.tint)
+                .frame(width: 26)
 
-                // Name + description
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 4) {
-                        Text(template.name)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.white)
-                        if item.isEquipped {
-                            Text("ON")
-                                .font(.system(size: 8, weight: .bold))
-                                .foregroundStyle(.black)
-                                .padding(.horizontal, 4)
-                                .padding(.vertical, 1)
-                                .background(Color.green, in: Capsule())
-                        }
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 4) {
+                    Text(template.name).font(.heading(11)).foregroundStyle(Theme.text).lineLimit(1)
+                    if item.isEquipped {
+                        Text("ON").font(.number(8)).foregroundStyle(Theme.ink)
+                            .padding(.horizontal, 3)
+                            .background(RoundedRectangle(cornerRadius: 2).fill(Theme.green))
                     }
-                    Text(template.description)
-                        .font(.system(size: 9))
-                        .foregroundStyle(.white.opacity(0.55))
-                        .lineLimit(1)
                 }
-                Spacer()
-
-                // Action button
-                actionButton(for: item, template: template)
+                Text(template.description).font(.label(9)).foregroundStyle(Theme.dim).lineLimit(1)
             }
-        )
+            Spacer(minLength: 2)
+
+            actionButton(item, template)
+        }
+        .padding(6)
+        .pixelPanel(fill: Theme.panel, radius: 6)
     }
 
     @ViewBuilder
-    private func actionButton(for item: Item, template: ItemTemplate) -> some View {
+    private func actionButton(_ item: Item, _ template: ItemTemplate) -> some View {
         if template.isConsumable {
-            Button("Use") { confirmUseItem = item }
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color.blue.opacity(0.8), in: Capsule())
-                .buttonStyle(.plain)
-        } else {
-            Button(item.isEquipped ? "Remove" : "Equip") {
-                if item.isEquipped {
-                    itemManager.unequipItem(item)
-                } else {
-                    itemManager.equipItem(item)
-                }
+            Button { confirmUseItem = item } label: {
+                Text("USE").font(.number(10)).foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 6).frame(minHeight: 22)
             }
-            .font(.system(size: 10, weight: .bold))
-            .foregroundStyle(.white)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 4)
-            .background(item.isEquipped ? Color.orange.opacity(0.8) : Color.purple.opacity(0.8),
-                        in: Capsule())
-            .buttonStyle(.plain)
+            .buttonStyle(PixelButtonStyle(fill: Theme.cyan))
+        } else {
+            Button {
+                if item.isEquipped { itemManager.unequipItem(item) } else { itemManager.equipItem(item) }
+            } label: {
+                Text(item.isEquipped ? "TAKE OFF" : "WEAR").font(.number(9)).foregroundStyle(Theme.ink)
+                    .padding(.horizontal, 5).frame(minHeight: 22)
+            }
+            .buttonStyle(PixelButtonStyle(fill: item.isEquipped ? Theme.orange : Theme.purple))
         }
     }
 
-    // MARK: - Empty state
-    private var emptyState: some View {
-        VStack(spacing: 8) {
-            Spacer()
-            Text("No items")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.5))
-            Text("Visit the Shop to get more!")
-                .font(.system(size: 10))
-                .foregroundStyle(.white.opacity(0.35))
-                .multilineTextAlignment(.center)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    // MARK: - Helpers
+    // MARK: - Actions
     private func useItem(_ item: Item) {
         confirmUseItem = nil
-        let success = itemManager.useItem(item, on: &petVM.pet)
-        if success {
-            let name = ItemCatalog.template(for: item.templateID)?.name ?? "Item"
-            usedBannerText = "\(name) used!"
-            showUsedBanner = true
-            petVM.save()
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                showUsedBanner = false
-            }
-        }
-    }
-
-    private func rarityColor(_ rarity: ItemRarity) -> Color {
-        switch rarity {
-        case .common:    return Color(hex: "#9E9E9E")
-        case .uncommon:  return Color(hex: "#4CAF50")
-        case .rare:      return Color(hex: "#2196F3")
-        case .epic:      return Color(hex: "#9C27B0")
-        case .legendary: return Color(hex: "#FFD700")
-        }
-    }
-}
-
-// MARK: - Color hex convenience (local to this file)
-private extension Color {
-    init(hex: String) {
-        let h = hex.hasPrefix("#") ? String(hex.dropFirst()) : hex
-        let val = UInt64((try? /^[0-9A-Fa-f]{6}$/.wholeMatch(in: h)) != nil
-                        ? (Int(h, radix: 16) ?? 0) : 0)
-        let r = Double((val >> 16) & 0xFF) / 255
-        let g = Double((val >>  8) & 0xFF) / 255
-        let b = Double( val        & 0xFF) / 255
-        self.init(red: r, green: g, blue: b)
+        guard itemManager.useItem(item, on: &petVM.pet) else { return }
+        let name = ItemCatalog.template(for: item.templateID)?.name ?? "Item"
+        bannerText = "\(name) used"
+        petVM.save()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { bannerText = nil }
     }
 }
 
