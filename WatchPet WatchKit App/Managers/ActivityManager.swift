@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import Combine
 
 // MARK: - HealthTypes
 // One authorization request for everything the app reads and writes, so the user sees a single prompt.
@@ -45,6 +46,12 @@ final class ActivityManager: ObservableObject {
     }
 
     @Published private(set) var rings = Rings()
+    private(set) var ringsDate: Date?
+
+    var ringsAreCurrent: Bool {
+        guard let ringsDate else { return false }
+        return Calendar.current.isDateInToday(ringsDate)
+    }
     @Published private(set) var sleepHours: Double? = nil
 
     private let store = HKHealthStore()
@@ -67,7 +74,11 @@ final class ActivityManager: ObservableObject {
     func refresh() async {
         guard available else { return }
         await requestAuthorization()
-        rings = await fetchRings()
+        let started = Date()
+        let result = await fetchRings()
+        guard Calendar.current.isDateInToday(started) else { return }
+        ringsDate = started
+        rings = result
         sleepHours = await fetchSleepHours()
     }
 

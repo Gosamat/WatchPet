@@ -110,6 +110,8 @@ final class FXCenter: ObservableObject {
 // MARK: - FXLayer
 struct FXLayer: View {
     @ObservedObject var fx: FXCenter
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var dimmed
 
     private static let heart: [[UInt8]] = [
         [0, 1, 0, 1, 0],
@@ -126,8 +128,9 @@ struct FXLayer: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: fx.bursts.isEmpty)) { tl in
+                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: fx.bursts.isEmpty || reduceMotion || dimmed)) { tl in
                     Canvas { ctx, size in
+                        guard !reduceMotion, !dimmed else { return }
                         for b in fx.bursts {
                             Self.draw(b, now: tl.date, ctx: &ctx, size: size)
                         }
@@ -139,7 +142,7 @@ struct FXLayer: View {
                 }
                 Rectangle()
                     .fill(fx.flashColor)
-                    .opacity(fx.flashOpacity)
+                    .opacity(reduceMotion || dimmed ? 0 : min(0.35, fx.flashOpacity))
                     .ignoresSafeArea()
             }
         }
@@ -328,14 +331,47 @@ extension View {
 private struct Sway: ViewModifier {
     let phase: Double
     let degrees: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var dimmed
 
     func body(content: Content) -> some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0)) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: reduceMotion || dimmed)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             content
                 .rotationEffect(.degrees(sin(t * 1.6 + phase) * degrees))
                 .offset(y: CGFloat(sin(t * 1.9 + phase)) * 1.5)
         }
+    }
+}
+
+extension View {
+    func foil(active: Bool) -> some View {
+        overlay { if active { FoilEdge() } }
+    }
+}
+
+private struct FoilEdge: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        let paused = reduceMotion || dimmed || phase != .active
+        TimelineView(.animation(minimumInterval: 1.0 / 12, paused: paused)) { timeline in
+            Canvas { ctx, size in
+                let t = timeline.date.timeIntervalSinceReferenceDate
+                let edge = RoundedRectangle(cornerRadius: 6).path(in: CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1))
+                ctx.stroke(edge, with: .color(Theme.gold.opacity(0.7)), lineWidth: 1)
+                guard !paused else { return }
+                ctx.clip(to: edge.strokedPath(.init(lineWidth: 2)))
+                let x = CGFloat((t / 2.4).truncatingRemainder(dividingBy: 1)) * (size.width + 36) - 24
+                for (i, tint) in [Theme.pink, Theme.cyan, Theme.text].enumerated() {
+                    ctx.fill(Path(CGRect(x: x + CGFloat(i * 6), y: 0, width: 6, height: size.height)), with: .color(tint))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

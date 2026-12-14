@@ -11,12 +11,30 @@ struct TodayView: View {
     @ObservedObject private var daily    = DailyManager.shared
 
     @State private var reward: DailyReward?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("scoreSounds") private var scoreSounds = false
 
     var body: some View {
         Responsive { m in
             ZStack {
                 ScrollView {
                     VStack(spacing: m.s(8)) {
+                        let rally = daily.rally
+                        HStack {
+                            Text("RALLY x\(rally.multiplier)").font(.label(11))
+                            Spacer()
+                            Text("\(rally.score) PTS")
+                                .font(.number(14))
+                                .contentTransition(.numericText())
+                                .animation(reduceMotion ? nil : .snappy, value: rally.score)
+                                .juice(trigger: reduceMotion ? 0 : rally.score)
+                        }
+                        .foregroundStyle(rally.complete ? Theme.gold : Theme.cyan)
+                        .padding(8)
+                        .pixelPanel(fill: Theme.panel, radius: 8)
+                        .foil(active: rally.complete)
+                        Text("Claim rings for 10, 20, then 30 points today.")
+                            .font(.label(10)).foregroundStyle(Theme.dim)
                         ringBlock(m)
 
                         SectionLabel(text: "REWARDS")
@@ -47,10 +65,13 @@ struct TodayView: View {
                                 text: "\(motion.todayFloors) floors  +\(daily.day.floorsPaid) bonus")
                         statRow(m, icon: .pulse, tint: Theme.red,
                                 text: "\(daily.day.workouts) trainings today")
+                        Toggle("Score sounds", isOn: $scoreSounds).font(.label(11))
                     }
                     .padding(.horizontal, m.s(8))
                     .padding(.vertical, m.s(4))
                 }
+                .disabled(reward != nil)
+                .accessibilityHidden(reward != nil)
 
                 if let r = reward {
                     rewardCard(r, m)
@@ -62,8 +83,14 @@ struct TodayView: View {
         .navigationTitle("Today")
         .navigationBarTitleDisplayMode(.inline)
         .task {
+            daily.rollover()
             motion.refreshToday()
             await activity.refresh()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            reward = nil
+            daily.rollover()
+            Task { await activity.refresh() }
         }
     }
 
@@ -117,12 +144,20 @@ struct TodayView: View {
     private func claimRow(_ m: Metrics, id: String, icon: PixelIcon, tint: Color, title: String,
                           detail: String, ready: Bool, claim: @escaping () -> DailyReward?) -> some View {
         let done = daily.hasClaimed(id)
+        let eligible = ready && activity.ringsAreCurrent
         return Button {
-            guard ready, !done, let r = claim() else { return }
+            daily.rollover()
+            guard eligible, activity.ringsAreCurrent, !done, reward == nil, var r = claim() else { return }
+            if id != "sleep" {
+                let rally = daily.rally
+                r.lines.insert("10 x \(rally.multiplier)   /   \(rally.score) PTS TODAY", at: 0)
+                ScoreCue.tick(rally.multiplier)
+            } else {
+                Haptics.good()
+            }
             reward = r
             fx?.burst(.confetti, at: CGPoint(x: 0.5, y: 0.45), count: 26, spread: 1.3, life: 1.0)
             fx?.flash(tint, peak: 0.3, duration: 0.4)
-            HapticManager.shared.playSuccess()
         } label: {
             HStack(spacing: m.s(8)) {
                 PixelIconView(icon: done ? .check : icon, size: 16, color: done ? Theme.green : tint)
@@ -132,18 +167,18 @@ struct TodayView: View {
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
-                Text(done ? "DONE" : (ready ? "CLAIM" : "LOCKED"))
+                Text(done ? "DONE" : (eligible ? "CLAIM" : "LOCKED"))
                     .font(.number(10))
-                    .foregroundStyle(done ? Theme.green : (ready ? Theme.ink : Theme.dim))
+                    .foregroundStyle(done ? Theme.green : (eligible ? Theme.ink : Theme.dim))
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Capsule().fill(done ? Theme.green.opacity(0.15) : (ready ? Theme.gold : Theme.ink.opacity(0.5))))
+                    .background(Capsule().fill(done ? Theme.green.opacity(0.15) : (eligible ? Theme.gold : Theme.ink.opacity(0.5))))
             }
             .padding(.horizontal, m.s(8))
             .frame(maxWidth: .infinity, minHeight: m.s(40))
         }
-        .buttonStyle(PixelButtonStyle(fill: ready && !done ? tint.opacity(0.28) : Theme.panel))
-        .disabled(!ready || done)
-        .modifier(Blink(active: ready && !done))
+        .buttonStyle(PixelButtonStyle(fill: eligible && !done ? tint.opacity(0.28) : Theme.panel))
+        .disabled(!eligible || done)
+        .modifier(Blink(active: eligible && !done && !reduceMotion))
     }
 
     private func rewardCard(_ r: DailyReward, _ m: Metrics) -> some View {
@@ -152,8 +187,8 @@ struct TodayView: View {
             ForEach(r.lines, id: \.self) { line in
                 Text(line).font(.label(11)).foregroundStyle(Theme.text)
             }
-            if let name = r.itemName, let emoji = r.itemEmoji {
-                Text("\(emoji) \(name)").font(.label(11)).foregroundStyle(Theme.cyan)
+            if let name = r.itemName {
+                Text(name).font(.label(11)).foregroundStyle(Theme.cyan)
             }
             Button { reward = nil } label: {
                 Text("NICE").font(.number(12)).foregroundStyle(Theme.ink)
