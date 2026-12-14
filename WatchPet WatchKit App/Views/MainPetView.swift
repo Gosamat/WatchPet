@@ -316,14 +316,14 @@ struct MainPetView: View {
     // Wrist down: flat, dim, no animation. Name, pet, health.
     private var alwaysOnView: some View {
         VStack(spacing: 6) {
-            Text(petVM.currentSpecies?.name ?? "")
+            Text(busy ? "Egg" : (petVM.currentSpecies?.name ?? ""))
                 .font(.heading(14))
                 .foregroundStyle(.white.opacity(0.7))
             if let s = petVM.currentSpecies, !busy {
                 SpriteBox(species: s, pose: petVM.pet.isSick ? .sleep : .idle, side: 64, animated: false)
                     .opacity(0.8)
             } else {
-                PixelSpriteView(spritePrefix: "egg_normal", frameCount: 2, pixelSize: 4, isStatic: true)
+                PixelSpriteView.portrait(petVM.pet.isEvolutionEgg ? "egg_evolution" : "egg_normal", side: 64)
                     .opacity(0.8)
             }
             HStack(spacing: 6) {
