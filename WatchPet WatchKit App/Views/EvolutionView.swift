@@ -10,6 +10,8 @@ struct EvolutionView: View {
     @State private var ringPulse  = false
     @State private var titleGlow  = false
     @State private var arrowBounce = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var charging = false
 
     var body: some View {
         ZStack {
@@ -82,6 +84,8 @@ struct EvolutionView: View {
                                                     frameCount:   next.frameCount,
                                                     pixelSize:    3)
                                     .saturation(petVM.isEvolving ? 1 : 0)
+                                    .scaleEffect(charging ? 1.12 : 1)
+                                    .animation(.easeOut(duration: 0.58), value: charging)
                                     .animation(.easeIn(duration: 0.4), value: petVM.isEvolving)
                                     .shadow(color: Color(red: 0.61, green: 0.35, blue: 0.95).opacity(0.7), radius: 5)
                                 } else {
@@ -113,7 +117,7 @@ struct EvolutionView: View {
                                 fx?.flash(Color(red: 1.00, green: 0.84, blue: 0.00), peak: 0.8, duration: 0.6)
                                 fx?.burst(.sparkles, at: CGPoint(x: 0.5, y: 0.5), count: 24, spread: 1.4, life: 1.0)
                                 HapticManager.shared.playSuccess()
-                                petVM.triggerEvolution()
+                                charging = true
                             } label: {
                                 Text("EVOLVE!")
                                     .font(.system(size: 12, weight: .black, design: .rounded))
@@ -132,8 +136,10 @@ struct EvolutionView: View {
                                     )
                             }
                             .buttonStyle(.plain)
+                            .disabled(charging)
 
                             Button("Later") { dismiss() }
+                                .disabled(charging)
                                 .font(.system(size: 10, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.50))
                                 .padding(.horizontal, 8).padding(.vertical, 5)
@@ -148,6 +154,12 @@ struct EvolutionView: View {
                 }
                 .padding(10)
             }
+        }
+        .task(id: charging) {
+            guard charging else { return }
+            if !reduceMotion { try? await Task.sleep(for: .milliseconds(600)) }
+            guard !Task.isCancelled else { return }
+            petVM.triggerEvolution()
         }
         .onChange(of: petVM.isEvolving) { _, evolving in
             if !evolving { dismiss() }

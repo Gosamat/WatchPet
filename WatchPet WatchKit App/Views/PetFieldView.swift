@@ -15,6 +15,9 @@ struct PetFieldView: View {
     @ObservedObject private var motion    = MotionManager.shared
     @ObservedObject private var workout   = WorkoutManager.shared
     @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+    private var paused: Bool { dimmed || phase != .active || reduceMotion }
 
     /// Effects stay inside the habitat, so they use their own stage.
     @StateObject private var fieldFX = FXCenter()
@@ -123,15 +126,23 @@ struct PetFieldView: View {
             }
         )
         // Game loop at 10 fps, auto-cancelled when the view goes away
-        .task { @MainActor in
+        .task(id: paused) { @MainActor in
+            guard !paused else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 100_000_000)
-                if !dimmed { gameTick() }
+                if !Task.isCancelled { gameTick() }
             }
         }
-        .onChange(of: petVM.lastFedDate)     { _, _ in placeFood() }
+        .onChange(of: petVM.lastFedDate)     { _, _ in if !paused { placeFood() } }
         .onChange(of: petVM.lastCleanedDate) { _, _ in clearPoops() }
-        .onChange(of: petVM.crownPetCount)   { _, _ in showHearts() }
+        .onChange(of: petVM.crownPetCount)   { _, _ in if !paused { showHearts() } }
+        .onChange(of: petVM.lastPlayedDate) { _, _ in if !paused { showHearts() } }
+        .onChange(of: petVM.lastNapDate) { _, _ in
+            guard !paused else { return }
+            foodPos = nil
+            mode = .sleeping
+            modeTicks = 50
+        }
     }
 
     private func resize(_ size: CGSize) {
@@ -148,7 +159,7 @@ struct PetFieldView: View {
 
     // MARK: - Scenery
     private var scenery: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: dimmed)) { tl in
+        TimelineView(.animation(minimumInterval: 1.0 / 12.0, paused: paused)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
             let hour = Calendar.current.component(.hour, from: tl.date)
             let night = hour >= 20 || hour < 6
@@ -205,6 +216,7 @@ struct PetFieldView: View {
 
     // MARK: - Pet
     private var spritePose: SpritePose {
+        if petVM.pet.isSick { return .sleep }
         switch mode {
         case .sleeping:        return .sleep
         case .happy, .eating:  return .happy
@@ -215,22 +227,26 @@ struct PetFieldView: View {
     @ViewBuilder
     private var petBody: some View {
         let moving = mode == .walking || motion.isWalking
-        let hopOffset: CGFloat = moving ? (walkPhase % 4 < 2 ? -2 : 0) : 0
+        let hopOffset: CGFloat = moving && !paused ? (walkPhase % 4 < 2 ? -2 : 0) : 0
+        let pulse = CGFloat(sin(Double(walkPhase) * (mode == .eating ? 1.6 : 0.4)))
+        let squash: CGFloat = paused ? 0 : pulse * (mode == .eating ? 0.11 : 0.04)
         ZStack {
             Ellipse()
                 .fill(Color.black.opacity(0.28))
                 .frame(width: spriteSide * 0.7, height: spriteSide * 0.14)
                 .offset(y: spriteSide * 0.5)
             if let s = petVM.currentSpecies {
-                SpriteBox(species: s, pose: spritePose, side: spriteSide, animated: !dimmed)
+                SpriteBox(species: s, pose: spritePose, side: spriteSide, animated: !paused && !petVM.pet.isSick)
                     .saturation(petVM.pet.isSick ? 0.45 : 1)
+                    .scaleEffect(x: 1 + squash, y: (petVM.pet.isSick ? 0.87 : 1) - squash, anchor: .bottom)
+                    .rotationEffect(.degrees(petVM.pet.isSick && !paused ? Double(pulse) * 4 : 0), anchor: .bottom)
                     .scaleEffect(x: facingRight ? 1 : -1, y: 1)
                     .offset(y: hopOffset)
                     .juice(trigger: hop, scale: 1.18, tilt: 5)
             } else {
                 PixelIconView(icon: .paw, size: 24, color: .white.opacity(0.4))
             }
-            if mode == .sleeping {
+            if mode == .sleeping && !paused {
                 SleepZ(size: 12)
                     .offset(x: spriteSide * 0.45, y: -spriteSide * 0.45)
             }
@@ -293,7 +309,7 @@ struct PetFieldView: View {
 
     private func stepMode() {
         // When you walk, the pet jogs with you
-        if motion.isWalking, mode != .sleeping, mode != .eating {
+        if motion.isWalking, mode != .sleeping, mode != .eating, mode != .happy {
             mode = .walking
             if distToGoal < 4 { pickNewGoal() }
             return
@@ -408,6 +424,7 @@ struct PetFieldView: View {
     }
 
     private func showHearts() {
+        foodPos = nil
         fieldFX.burst(.hearts, at: unit(petX, petY - spriteSide * 0.7), count: 7)
         hop += 1
         mode = .happy

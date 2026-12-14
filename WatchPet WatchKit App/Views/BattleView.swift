@@ -9,6 +9,8 @@ struct BattleView: View {
     @EnvironmentObject var petVM: PetViewModel
     @EnvironmentObject var fx: FXCenter
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isLuminanceReduced) private var dimmed
 
     var body: some View {
         Responsive { m in
@@ -20,7 +22,7 @@ struct BattleView: View {
                 default:        arena(m)
                 }
             }
-            .modifier(ShakeEffect(amount: m.s(5), animatableData: fx.shake))
+            .modifier(ShakeEffect(amount: reduceMotion || dimmed ? 0 : m.s(5), animatableData: fx.shake))
         }
         .background(ArenaBackground().ignoresSafeArea())
         .overlay { FXLayer(fx: fx) }
@@ -103,6 +105,7 @@ struct BattleView: View {
                     color: Theme.red, height: m.s(6))
         }
         .frame(width: w)
+        .foil(active: enemy.isBoss || (enemy.tier ?? 0) >= 3)
         .position(x: w / 2 + m.s(5), y: m.s(14))
         .overlay(alignment: .topTrailing) {
             Text("W\(vm.wave + 1)/\(vm.totalWaves)")
@@ -268,12 +271,25 @@ struct BattleView: View {
 
 // MARK: - ArenaBackground
 private struct ArenaBackground: View {
+    @Environment(\.isLuminanceReduced) private var dimmed
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var phase
+
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x160F2B), Color(hex: 0x2E1F57)],
-                           startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [Theme.purple.opacity(0.22), .clear],
-                           center: .center, startRadius: 4, endRadius: 120)
+            Theme.bg
+            TimelineView(.animation(minimumInterval: 0.1, paused: reduceMotion || dimmed || phase != .active)) { tl in
+                Canvas { ctx, size in
+                    let t = tl.date.timeIntervalSinceReferenceDate
+                    for y in stride(from: 0, to: size.height, by: 5) {
+                        let x = round(sin(t * 1.5 + Double(y) / 25) * 4) * 3
+                        ctx.fill(Path(CGRect(x: size.width / 2 + x, y: y, width: size.width, height: 4)),
+                                 with: .color(Theme.purple.opacity(0.12)))
+                        ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)),
+                                 with: .color(Theme.purple.opacity(0.09)))
+                    }
+                }
+            }
         }
     }
 }
@@ -284,22 +300,37 @@ struct PerkPickView: View {
 
     @ObservedObject var vm: BattleViewModel
     @Environment(\.metrics) private var m
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var selection = 0.0
 
     var body: some View {
-        FitScroll {
-            VStack(spacing: m.s(6)) {
-                Text("CHOOSE A PERK")
-                    .font(m.font(12))
-                    .foregroundStyle(Theme.gold)
-                ForEach(Array(vm.offered.enumerated()), id: \.element.id) { i, perk in
-                    Button { vm.pick(perk) } label: { card(perk) }
-                        .buttonStyle(PixelButtonStyle(fill: perk.color.opacity(0.28)))
-                        .sway(phase: Double(i) * 2.1)
-                        .popIn(delay: Double(i) * 0.12)
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(spacing: m.s(6)) {
+                    Text("CHOOSE A PERK")
+                        .font(m.font(12))
+                        .foregroundStyle(Theme.gold)
+                    ForEach(Array(vm.offered.enumerated()), id: \.element.id) { i, perk in
+                        Button { vm.pick(perk) } label: { card(perk) }
+                            .buttonStyle(PixelButtonStyle(fill: perk.color.opacity(0.28)))
+                            .foil(active: i == Int(selection))
+                            .rotationEffect(.degrees(reduceMotion ? 0 : (Double(i) - selection) * 1.5))
+                            .sway(phase: Double(i) * 2.1)
+                            .popIn(delay: Double(i) * 0.12)
+                            .id(i)
+                    }
+                }
+                .padding(.horizontal, m.s(8))
+                .padding(.vertical, m.s(4))
+            }
+            .focusable()
+            .digitalCrownRotation($selection, from: 0, through: Double(max(1, vm.offered.count - 1)),
+                                  by: 1, sensitivity: .low, isContinuous: false, isHapticFeedbackEnabled: true)
+            .onChange(of: selection) { _, value in
+                withAnimation(reduceMotion ? nil : .snappy) {
+                    scroll.scrollTo(Int(value), anchor: .center)
                 }
             }
-            .padding(.horizontal, m.s(8))
-            .padding(.vertical, m.s(4))
         }
     }
 

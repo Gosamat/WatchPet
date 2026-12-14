@@ -1,4 +1,5 @@
 import Foundation
+import Combine
 
 // MARK: - DailyReward
 struct DailyReward {
@@ -25,6 +26,7 @@ final class DailyManager: ObservableObject {
     }
 
     @Published private(set) var day = Day()
+    var rally: RingRally { RingRally(claims: day.claimed) }
 
     private let defaults = UserDefaults(suiteName: "group.com.watchpet.app") ?? .standard
     private let storeKey = "dailyProgress_v1"

@@ -117,6 +117,7 @@ struct ItemView: View {
         }
         .padding(6)
         .pixelPanel(fill: Theme.panel, radius: 6)
+        .foil(active: [.rare, .epic, .legendary].contains(template.rarity))
     }
 
     @ViewBuilder
