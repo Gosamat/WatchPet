@@ -2,6 +2,10 @@
 
 Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` logic was tested (37 XCTest cases, Windows, `Tools/swift-test.ps1`). Check each item below on a Mac and a real watch.
 
+## Pre-release legal check
+
+- [ ] Obtain and record trademark/legal review for DIALSPROUT and Dial Sprout in launch territories, including [existing commercial use](NAMING.md) at dialsprout.com and software, games and entertainment classes 9, 28 and 41. Confirm App Store Connect name availability before promotion or submission. Owner approval is not legal clearance. Use only owner-controlled support and privacy URLs.
+
 ## Build
 
 - [ ] Whole project compiles under Xcode 26. Confirm generated watch target includes `Support/PixelTabs.swift`, `Support/ItemIcons.swift`, `Models/DailyCheckIn.swift`, `Views/RunAwayView.swift`.
@@ -40,7 +44,7 @@ Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` 
 
 ## Launch polish
 
-- [ ] Follow [launch gates](LAUNCH_CHECKLIST.md) in Release. Inspect `CFBundleDisplayName` in all three built plists. Confirm TOKIBOO on phone, watch and widget gallery, unchanged signing IDs, retained saves and purchases after upgrade. Check generic evolution notification and Siri intent descriptions.
+- [ ] Follow [launch gates](LAUNCH_CHECKLIST.md) in Release. Inspect `CFBundleDisplayName` in all three built plists. Confirm DIALSPROUT on phone, watch and widget gallery, unchanged signing IDs, retained saves and purchases after upgrade. Check generic evolution notification and Siri intent descriptions.
 - [ ] Share `Views/PixelSpriteView.swift` and `Sprites.xcassets` with iPhone and widget. Verify Home navigation, VO meters, reduced sprite motion, every widget slot, egg masking on wrist down and in widgets, and disabled care states.
 - [ ] Test phone empty sync, cards/detail, run-away guidance, Settings version and HTTPS `PrivacyPolicyURL` key. Confirm watch checkout path, missing-price retry, unlock and restore. Check [store draft](APPSTORE.md) against release behavior.
 
@@ -65,9 +69,9 @@ xcodebuild -project WatchPet.xcodeproj -scheme Companion -configuration Release 
 - [ ] Inspect target memberships, deployment versions, generated plists and embedded watch app/widget. Set actual team, IDs, `PET_PRIVACY_URL`, watch HealthKit and workout processing, shared watch/widget group. Archive signed Companion, validate and generate privacy report. Inspect both policy links, launch background, version and App Shortcuts extraction log.
 - [ ] Fresh install: deny Health and Motion separately. Hatch via taps, perform care, open Today, confirm no false reward. Grant Health via Settings, reopen, walk through 200 steps over multiple refreshes, verify speed once, no repeated gains after relaunch. Cross midnight. Compare overlapping sleep sources in Health with Today. For a trail find, Skip or collect once, or visit arena. Verify no alert over active battle.
 - [ ] Start a walk, lower wrist, return, finish after one minute. Compare Health workout, duration, distance, calories and zones. Repeat with running, denied writes and interrupted session. Check no orphan session, double reward or reward after save failure. Confirm cadence still works back on Home.
-- [ ] End training from outside TOKIBOO during startup and during tracking. Expect an error, stopped timer, no payout and an available restart. Restart immediately. Late callbacks must not cancel the new workout or advance its timer. Finish normally and verify one saved workout and one reward.
+- [ ] End training from outside DIALSPROUT during startup and during tracking. Expect an error, stopped timer, no payout and an available restart. Restart immediately. Late callbacks must not cancel the new workout or advance its timer. Finish normally and verify one saved workout and one reward.
 - [ ] More > Pet alerts: no launch prompt, enable and accept. Near 18:00 local time verify one evening alert, tap In one hour and check one follow-up. Open pet, disable alerts and verify cancellation. Reinstall and deny alerts, expect settings guidance. Verify evolution and new-species alerts only while enabled.
-- [ ] On the watch use Shortcuts and Siri with “Feed my pet in TOKIBOO”, “Play with my pet in TOKIBOO” and “Clean my pet in TOKIBOO”. Repeat via Smart Stack. Check one state change, no care during eggs/run-away, relaunch persists, widget and paired phone agree. Trigger background refresh after a widget action, verify no rollback.
+- [ ] On the watch use Shortcuts and Siri with “Feed my pet in DIALSPROUT”, “Play with my pet in DIALSPROUT” and “Clean my pet in DIALSPROUT”. Repeat via Smart Stack. Check one state change, no care during eggs/run-away, relaunch persists, widget and paired phone agree. Trigger background refresh after a widget action, verify no rollback.
 - [ ] Close phone app, save on watch with phone offline, reconnect and reopen phone. Verify latest context, timestamp and no old message rollback. Switch paired watches and check old pet clears. Inspect payload in debugger: no step, heart rate, sleep or workout fields. Use a disposable simulator to remove roster from a test bundle or corrupt save data, verify error and original bytes unchanged.
 - [ ] Sandbox: approve a pending transaction outside the app. Verify unlock without repurchase. Revoke theme, check fallback and lock. Revoke Full Game before confirmation, verify evolution blocked. Disable store network and check restore feedback. Try an empty catalog, reinstall and restore using same sandbox account.
 

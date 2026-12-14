@@ -1,15 +1,14 @@
 # App Store draft | English
 
-**Name:** TOKIBOO. **Subtitle:** A pixel pet on your wrist
+**Name:** DIALSPROUT. **Subtitle:** A pixel pet on your wrist
 
-**Internal draft only.** [Exact name conflict with another game](NAMING.md).
-Resolve before submission or promotion.
+**Internal draft only.** Complete [legal review](OWNER_VERIFY.md) before submission or promotion.
 
 **Keywords:** virtual,creature,hatch,raise,evolve,monster,battle,steps,fitness,companion,retro,egg,care
 
 ## Description
 
-What's inside your TOKIBOO egg? Tap the egg or gently shake your wrist to meet your new companion.
+What's inside your DIALSPROUT egg? Tap the egg or gently shake your wrist to meet your new companion.
 
 Feed your pet, clean its habitat and turn the Digital Crown to give it some attention. As your pet grows, the way you care for it and train it helps decide what it becomes.
 
