@@ -14,7 +14,7 @@ Flat panels, 2pt ink outlines, hard offset shadows, one accent per context, no g
 - `Support/PixelIcon.swift`: 20 icons (`PixelIconView(icon: .heart, size: 14, color: ...)`).
 - `Support/Components.swift`: type scale (`.heading`, `.label`, `.number`), `CoinChip`, `NeedMeter`, `DockLabel`, `RingGauge`.
 - `Support/FX.swift`: particles, floating numbers, screen shake, flashes, haptics, `.juice` / `.lunge` / `.sway` / `.popIn`.
-- Screens redone in this system: Home, habitat, Care, Battle (all screens), Today, Train, Catch, More. Stats, Shop, Items and the paywall still use the older neon style.
+- Screens redone in this system: Home, habitat, Care, Battle (all screens), Today, Train, Catch, More, Stats, Shop, Items, Paywall, Run-away. Shared pieces: `Support/PixelTabs.swift` (`PixelTabs`, `PixelBanner`), `Support/ItemIcons.swift` (item and rarity to icon and colour).
 
 ## Using the watch's sensors
 
@@ -58,10 +58,12 @@ Targets and capabilities
 3. App Group `group.com.watchpet.app` on both the watch app and the widget extension (widget buttons write to it).
 
 Files
-4. Watch target: `Support/` (Theme, FX, PixelIcon, Components), `Models/Perk.swift`, `Views/SpriteBox`, `Views/TodayView`, `TrainView`, `CatchGameView`, `Managers/MotionManager`, `ActivityManager`, `WorkoutManager`, `DailyManager`, `ViewModels/PetViewModel+Sensors`, `Sprites.xcassets`.
+4. Watch target: `Support/` (Theme, FX, PixelIcon, Components, PixelTabs, ItemIcons), `Models/Perk.swift`, `Models/DailyCheckIn.swift`, `Views/SpriteBox`, `Views/TodayView`, `TrainView`, `CatchGameView`, `RunAwayView`, `Managers/MotionManager`, `ActivityManager`, `WorkoutManager`, `DailyManager`, `ViewModels/PetViewModel+Sensors`, `Sprites.xcassets`.
 5. Widget extension: `Complication/` (all four files), plus the shared model files it already uses and `Support/PixelIcon.swift`, `Views/PixelSpriteView.swift`, `Sprites.xcassets`, `Managers/PersistenceManager.swift`. If the extension has a template `@main` bundle, delete it, `PetWidgetBundle` replaces it.
 6. `Models/Species.swift` and `Models/VirtualPet.swift` are shared with the widget.
 
 ## Status
 
-Written without a Swift toolchain. It parses, but has not been compiled or run, and none of the visuals were seen on a device. Expect compile fixes on first build and a polish pass on spacing. Battle numbers were tuned with a Python simulation, not play-tested.
+Written without Xcode. It has not been compiled or run in Xcode and none of the visuals were seen on a device. Expect compile fixes on first build and a polish pass on spacing. Battle numbers were tuned with a Python simulation, not play-tested.
+
+What is tested: the Foundation-only game logic in `Models/` (decay, daily limits, evolution data, battle state) has XCTest coverage that runs without Xcode, see `AGENTS.md`. Plan and open items: `docs/ROADMAP.md`. Everything that needs a Mac or device to confirm: `docs/OWNER_VERIFY.md`.
