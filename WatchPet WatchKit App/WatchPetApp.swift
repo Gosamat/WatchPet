@@ -11,14 +11,16 @@ struct WatchPetApp: App {
 
     var body: some Scene {
         WindowGroup {
-            MainPetView()
-                .environmentObject(petVM)
-                .environmentObject(fx)
-                .environment(\.fx, fx)
-                .onAppear {
-                    // Give the AppDelegate a reference so background tasks can update state.
-                    appDelegate.petVM = petVM
-                }
+            if petVM.loadFailed {
+                Text("Could not load pet data. Your save was not replaced. Check for an app update.")
+                    .font(.body).padding()
+            } else {
+                MainPetView()
+                    .environmentObject(petVM)
+                    .environmentObject(fx)
+                    .environment(\.fx, fx)
+                    .onAppear { appDelegate.petVM = petVM }
+            }
         }
     }
 }

@@ -3,7 +3,7 @@ import WidgetKit
 
 // MARK: - PersistenceManager
 // Saves and loads VirtualPet state using UserDefaults.
-// The App Group identifier lets the complication and the iOS companion share the same data.
+// The watch and widget share the App Group. The phone gets a separate display snapshot.
 final class PersistenceManager {
 
     static let shared = PersistenceManager()
@@ -39,6 +39,8 @@ final class PersistenceManager {
     }
 
     // MARK: Load
+    var hasSave: Bool { defaults.object(forKey: petKey) != nil }
+
     func load() -> VirtualPet? {
         guard let data = defaults.data(forKey: petKey) else { return nil }
         do {

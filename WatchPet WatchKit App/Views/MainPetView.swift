@@ -97,6 +97,30 @@ struct MainPetView: View {
             daily.rollover()
             Task { await activity.refresh() }
         }
+        .alert("Trail find", isPresented: Binding(
+            get: { petVM.hasEncounter && path.isEmpty && sheet == nil && !busy &&
+                !petVM.pet.hasRunAway && !petVM.isEvolving && !petVM.showPaywall &&
+                petVM.pendingEvolution == nil && scenePhase == .active },
+            set: { if !$0 { petVM.hasEncounter = false } }
+        )) {
+            if petVM.encounterType == .battle {
+                Button("Visit arena") { path.append(.fight) }
+            } else {
+                Button("Collect") {
+                    if let item = items.rollItemDrop(source: .walking) {
+                        items.addItem(item.id)
+                        fx?.float(item.name, at: CGPoint(x: 0.5, y: 0.4), color: item.rarity.tint)
+                    } else {
+                        items.addCoins(1)
+                        fx?.float("+1 COIN", at: CGPoint(x: 0.5, y: 0.4), color: Theme.gold)
+                    }
+                    Haptics.good()
+                }
+            }
+            Button("Skip", role: .cancel) {}
+        } message: {
+            Text(petVM.encounterType == .battle ? "A wild challenger appeared." : "Your pet found something on the trail.")
+        }
         .onDisappear { petVM.onDisappear() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
@@ -447,7 +471,6 @@ struct MainPetView: View {
         fx?.shakeScreen()
         fx?.burst(.dust, at: CGPoint(x: 0.5, y: 0.42), count: 10)
         fx?.float("CRACK!", at: CGPoint(x: 0.5, y: 0.30), color: .goldYellow, size: 14)
-        HapticManager.shared.playClick()
     }
 
     /// Hatch / evolve payoff: white-out flash, confetti, fanfare.
@@ -456,7 +479,12 @@ struct MainPetView: View {
         fx?.burst(.confetti, at: CGPoint(x: 0.5, y: 0.42), count: 34, spread: 1.5, life: 1.2)
         fx?.burst(.sparkles, at: CGPoint(x: 0.5, y: 0.42), count: 18, spread: 1.2, life: 1.0)
         fx?.float(title, at: CGPoint(x: 0.5, y: 0.25), color: .goldYellow, size: 18, life: 1.4)
-        HapticManager.shared.playSuccess()
+        switch petVM.currentSpecies?.affinityValue {
+        case .athleticism: Haptics.rise()
+        case .combat: Haptics.thump()
+        case .wisdom: Haptics.fanfare()
+        case .cuteness, nil: Haptics.good()
+        }
     }
 }
 

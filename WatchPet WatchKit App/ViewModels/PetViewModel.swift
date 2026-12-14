@@ -18,6 +18,7 @@ final class PetViewModel: ObservableObject {
     @Published var evolutionTree: EvolutionTree
     @Published var pendingEvolution: EvolutionPath?   // non-nil when evolution is ready
     @Published var isEvolving: Bool = false
+    let loadFailed: Bool
     @Published var heartRate: Double? = nil
 
     // MARK: Egg / shake state
@@ -41,19 +42,11 @@ final class PetViewModel: ObservableObject {
         let tree = EvolutionTree.load()
         evolutionTree = tree
 
-        // If the tree failed to load (empty) wipe any stale save so we start fresh.
-        // This guards against a corrupted/missing JSON at runtime.
-        if tree.species.isEmpty {
-            persistence.reset()
-        }
-
-        var loaded = persistence.load() ?? Self.freshEgg(tree: tree)
-
-        // Guard against stale saves whose speciesID no longer exists in the tree
-        // (e.g. old saves before the evolution JSON was updated).
-        if tree.species(for: loaded.speciesID) == nil {
-            loaded = Self.freshEgg(tree: tree)   // full reset — species + all stats
-        }
+        let saved = PersistenceManager.shared.load()
+        var loaded = saved ?? Self.freshEgg(tree: tree)
+        loadFailed = (saved == nil && PersistenceManager.shared.hasSave)
+            || tree.species(for: loaded.speciesID) == nil
+            || (loaded.isEvolutionEgg && tree.species(for: loaded.pendingEvolutionSpeciesID ?? "") == nil)
 
         // In DEBUG builds, skip the egg phase entirely so testers see the pet immediately.
         #if DEBUG
@@ -228,7 +221,6 @@ final class PetViewModel: ObservableObject {
         pet.isEgg = false
         pet.shakeCount = 0
         shakeProgress = 0
-        HapticManager.shared.playSuccess()
         species = evolutionTree.species(for: pet.speciesID)
         discoverSpecies(pet.speciesID)
         save()
@@ -246,7 +238,6 @@ final class PetViewModel: ObservableObject {
         pet.stageStarted = Date()
         species = evolutionTree.species(for: pet.speciesID)
         isEvolving = false
-        HapticManager.shared.playSuccess()
         discoverSpecies(newSpeciesID)
         save()
     }
@@ -361,6 +352,7 @@ final class PetViewModel: ObservableObject {
 
     // MARK: - Persistence
     func save() {
+        guard !loadFailed else { return }
         persistence.save(pet)
         // Keep iPhone companion in sync on every save
         WatchConnectivityManager.shared.syncPet(pet)
@@ -391,7 +383,6 @@ final class PetViewModel: ObservableObject {
     /// Starts a new egg. The compendium survives, everything else resets.
     func resetPet() {
         let seen = pet.seenSpeciesIDs
-        persistence.reset()
         pet = Self.freshEgg(tree: evolutionTree, seenSpeciesIDs: seen)
         species = evolutionTree.species(for: pet.speciesID)
         pendingEvolution = nil
