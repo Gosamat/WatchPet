@@ -30,7 +30,7 @@ private extension Color {
 }
 
 // MARK: - Species data (mirrors EvolutionData.json)
-// Hardcoded here so the phone app doesn't need to bundle the Watch's asset folder.
+// Share PixelSpriteView and Sprites.xcassets with the watch target.
 private struct PhoneSpecies: Identifiable {
     let id: String
     let name: String
@@ -173,6 +173,11 @@ struct CompendiumTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
+                    if connectivity.petSnapshot == nil {
+                        Text("Open the app on your Apple Watch to sync discoveries.")
+                            .font(.callout)
+                            .padding(.horizontal)
+                    }
                     // Progress banner
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
@@ -204,14 +209,16 @@ struct CompendiumTabView: View {
                                     spacing: 12
                                 ) {
                                     ForEach(stageSpecies) { sp in
-                                        CompendiumCard(
-                                            species: sp,
-                                            isDiscovered: seenIDs.contains(sp.id)
-                                        )
-                                        .onTapGesture {
-                                            if seenIDs.contains(sp.id) {
-                                                selectedSpecies = sp
+                                        if seenIDs.contains(sp.id) {
+                                            Button { selectedSpecies = sp } label: {
+                                                CompendiumCard(species: sp, isDiscovered: true)
                                             }
+                                            .buttonStyle(.plain)
+                                            .accessibilityLabel(Text(sp.name))
+                                        } else {
+                                            CompendiumCard(species: sp, isDiscovered: false)
+                                                .accessibilityElement(children: .ignore)
+                                                .accessibilityLabel("Undiscovered creature")
                                         }
                                     }
                                 }
@@ -239,10 +246,6 @@ struct CompendiumTabView: View {
                 .font(.caption)
             if let date = connectivity.lastSyncDate {
                 Text("Last sync: \(date.formatted(date: .omitted, time: .shortened))")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("Open WatchPet on your watch to sync")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -273,10 +276,8 @@ private struct CompendiumCard: View {
                     )
 
                 if isDiscovered {
-                    // Large pixel art placeholder — real SpriteKit/image would go here
                     VStack(spacing: 2) {
-                        Text(speciesEmoji)
-                            .font(.system(size: 36))
+                        PixelSpriteView.portrait(species.id, side: 48)
                         Text(species.name)
                             .font(.caption2.bold())
                             .foregroundStyle(.primary)
@@ -299,52 +300,6 @@ private struct CompendiumCard: View {
         }
     }
 
-    // Quick emoji stand-in per species until full art assets are bundled
-// BEGIN GENERATED EMOJI
-    private var speciesEmoji: String {
-        switch species.id {
-        case "baby_flame": return "🔥"
-        case "baby_sprout": return "🌱"
-        case "baby_spark": return "⚡️"
-        case "baby_shadow": return "👁"
-        case "child_dragon": return "🐉"
-        case "child_flora": return "🌿"
-        case "child_circuit": return "🤖"
-        case "child_phantom": return "👻"
-        case "adult_inferno": return "🌋"
-        case "adult_gaia": return "🌳"
-        case "adult_voltron": return "⚙️"
-        case "adult_eclipse": return "🌑"
-        case "child_ember": return "🐈"
-        case "child_thorn": return "🐗"
-        case "child_bytebun": return "🐰"
-        case "child_gloomkit": return "🐱"
-        case "adult_wyrm": return "🐍"
-        case "adult_bloom": return "🌸"
-        case "adult_nexus": return "💠"
-        case "adult_reaper": return "💀"
-        case "adult_phoenix": return "🦅"
-        case "adult_magma": return "🪨"
-        case "adult_briar": return "🌵"
-        case "adult_elderoak": return "🌲"
-        case "adult_mecha": return "🦾"
-        case "adult_glitch": return "👾"
-        case "adult_nightmare": return "🦊"
-        case "adult_umbra": return "🕳️"
-        case "slimeko": return "🟢"
-        case "gloomling": return "🌚"
-        case "zapbat": return "🦇"
-        case "mossback": return "🐢"
-        case "rattlebone": return "☠️"
-        case "fungoro": return "🍄"
-        case "cragpup": return "🐕"
-        case "wispurr": return "😸"
-        case "magmaw": return "🌋"
-        case "voidwyrm": return "🐲"
-        default:              return "❓"
-        }
-    }
-    // END GENERATED EMOJI
 }
 
 // MARK: - Species Detail Sheet
@@ -370,8 +325,8 @@ private struct SpeciesDetailSheet: View {
                                     startPoint: .topLeading, endPoint: .bottomTrailing
                                 )
                             )
-                        Text(speciesEmoji)
-                            .font(.system(size: 80))
+                        PixelSpriteView.portrait(species.id, side: 120)
+                            .accessibilityHidden(true)
                             .padding(30)
                     }
                     .padding(.horizontal)
@@ -422,23 +377,6 @@ private struct SpeciesDetailSheet: View {
         }
     }
 
-    private var speciesEmoji: String {
-        switch species.id {
-        case "baby_flame":    return "🔥"
-        case "baby_sprout":   return "🌱"
-        case "baby_spark":    return "⚡️"
-        case "baby_shadow":   return "👁"
-        case "child_dragon":  return "🐉"
-        case "child_flora":   return "🌿"
-        case "child_circuit": return "🤖"
-        case "child_phantom": return "👻"
-        case "adult_inferno": return "🌋"
-        case "adult_gaia":    return "🌳"
-        case "adult_voltron": return "⚙️"
-        case "adult_eclipse": return "🌑"
-        default:              return "❓"
-        }
-    }
 }
 
 // MARK: - Store Tab
