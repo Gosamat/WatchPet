@@ -152,7 +152,7 @@ for index, cast in enumerate([START, ["Bytebun", "Briarlord", "Magmadon", "Wispu
 setup("372473")
 dial(5.46, LILAC)
 disc(0, 0, .015, 4.83, INK)
-label(0, 3.52, BRAND, 1.05, SUN)
+label(0, 3.52, BRAND, .84, SUN)
 for name, x, y, angle, color in zip(START, [-1.87, 1.69, -1.69, 1.87],
                                      [1.24, 1.24, -1.95, -1.95], [.19, -.18, -.16, .2], ACCENTS):
     disc(x, y, .11, 1.51, color)

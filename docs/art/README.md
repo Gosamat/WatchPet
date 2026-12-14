@@ -1,4 +1,4 @@
-# TOKIBOO pixel reliefs
+# DIALSPROUT pixel reliefs
 
 Two studio sheets: [starters](starters.png) and [showcase](showcase.png).
 Posters: [Hatch Day](hatch-day.png) and [one fire path](fire-line.png).
