@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI agents working on WatchPet, a Digimon-style Apple Watch pet (SwiftUI, watchOS, iPhone companion, widgets). Read `README.md` first, then `docs/ROADMAP.md`.
+Guidance for AI agents working on TOKIBOO (WatchPet repository), an Apple Watch pet (SwiftUI, watchOS, iPhone companion, widgets). Read `README.md` first, then `docs/ROADMAP.md`.
 
 ## Architecture
 

@@ -10,6 +10,9 @@ from mathutils import Euler
 
 assert bpy.app.background, "Use a separate background Blender process"
 OUT = Path(__file__).resolve().parents[1]
+BRAND, = [line.partition("=")[2].strip() for line in
+          (OUT.parents[1] / "Config/Brand.xcconfig").read_text().splitlines()
+          if line.partition("=")[0].strip() == "PET_DISPLAY_NAME"]
 TEMP = Path(tempfile.gettempdir()) / "dragonfish-1b853b5f"
 ART = json.loads((TEMP / "sprites.json").read_text())
 INK, PAPER, SUN, ICE, LILAC = "151035", "fff6dc", "ffcf39", "58e1ff", "b699ff"
@@ -136,7 +139,7 @@ def dial(radius, color):
 
 for index, cast in enumerate([START, ["Bytebun", "Briarlord", "Magmadon", "Wispurr"]]):
     setup(INK)
-    label(0, 5.40, "FIELD NOTES    /    0%d     +     %s" % (index + 1, "HATCHLINGS" if not index else "ENCOUNTERS"), .41)
+    label(0, 5.40, "%s    /    0%d     +     %s" % (BRAND, index + 1, "HATCHLINGS" if not index else "ENCOUNTERS"), .41)
     for i, name in enumerate(cast):
         x, y = (-2.78 if i % 2 == 0 else 2.78), (2.32 if i < 2 else -2.93)
         color = ACCENTS[i]
@@ -149,17 +152,17 @@ for index, cast in enumerate([START, ["Bytebun", "Briarlord", "Magmadon", "Wispu
 setup("372473")
 dial(5.46, LILAC)
 disc(0, 0, .015, 4.83, INK)
-label(0, 3.52, "HATCH DAY", 1.05, SUN)
+label(0, 3.52, BRAND, 1.05, SUN)
 for name, x, y, angle, color in zip(START, [-1.87, 1.69, -1.69, 1.87],
                                      [1.24, 1.24, -1.95, -1.95], [.19, -.18, -.16, .2], ACCENTS):
     disc(x, y, .11, 1.51, color)
     charm(name, x, y, 2.43, angle, .88)
-label(0, -4.02, "ONE EGG    /    WHO'S INSIDE?", .33)
+label(0, -4.02, "HATCH DAY    /    WHO'S INSIDE?", .33)
 save("hatch-day")
 
 setup("ffad56")
 label(0, 5.06, "FROM SPARK TO SKY", .8, INK)
-label(0, 4.29, "FIRE    /    ONE EVOLUTION PATH", .31, INK)
+label(0, 4.29, BRAND + "    /    FIRE EVOLUTION", .31, INK)
 for i, (name, span) in enumerate([("Flameling", 1.75), ("Cindercat", 2.45), ("Phoenyx", 3.62)]):
     x, y = -3.8 + 3.8*i, -2.66 + 1.9*i
     block(x, (y-8)/2, .01, 3.8, y+8, .11, ["a52d36", "702342", INK][i])
