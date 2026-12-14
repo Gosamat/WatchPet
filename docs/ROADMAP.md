@@ -12,7 +12,7 @@ Sizes: **S** under 2h, **M** half a day, **L** multi-day. Owner column: **Agent*
 - Items, coin shop, daily food, StoreKit 2 full-game unlock and 6 themes, widgets/complications, iPhone companion.
 - "Pixel Console" design system on every watch screen (this branch finished Stats, Shop, Items, Paywall and the new Run-away screen).
 - Logic fixes with unit tests (this branch): fractional decay carry, sickness per hour, regen, daily check-in once per day, free-food count after midnight, start as egg, new egg after run-away.
-- 32 XCTest cases for `Models/` via a SwiftPM package (`Package.swift`, run with `Tools/swift-test.ps1`). Passed on Windows, Swift 6.4.3.
+- 37 XCTest cases for `Models/` via a SwiftPM package (`Package.swift`, run with `Tools/swift-test.ps1`). Passed on Windows, Swift 6.4.3.
 
 ## Known state
 
