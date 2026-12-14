@@ -44,6 +44,14 @@ Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` 
 - [ ] Share `Views/PixelSpriteView.swift` and `Sprites.xcassets` with iPhone and widget. Verify Home navigation, VO meters, reduced sprite motion, every widget slot, egg masking on wrist down and in widgets, and disabled care states.
 - [ ] Test phone empty sync, cards/detail, run-away guidance, Settings version and HTTPS `PrivacyPolicyURL` key. Confirm watch checkout path, missing-price retry, unlock and restore. Check [store draft](APPSTORE.md) against release behavior.
 
+## Pocket Rally and feedback (not tested on Apple hardware)
+
+- [ ] Include `RingRally.swift`, `ScoreCue.swift` and three `Assets/score*.wav` files in watch app only. In Release deny Motion and use Hatch. Relaunch halfway, check progress survives. Repeat with shaking, egg tap and supported Double Tap. Confirm no more accelerometer hatches once active.
+- [ ] Feed, play and sleep from Care, close immediately and inspect crumbs, hop and nap. Load a sick pet and check subdued posture. Buy or restore, tap Evolve once, check 600 ms anticipation then tap twice to hatch. Try Later and interrupt mid-charge.
+- [ ] Open Today with completed rings. Claim in different orders, tap twice, dismiss the card and check totals 10/30/60. Check coins unchanged from original payouts, sleep excluded, foil only at 60. Kill/reopen and cross local midnight with Today visible. Yesterday's readings must not pay again.
+- [ ] Turn on Score sounds under Today. Compare each claim and arena chips/multiplier/impact with sound off, Bluetooth disconnected, other audio playing, silent mode and haptics disabled. No loud override, stuck playback or trailing effects after abandoning a battle.
+- [ ] Win a wave. Rotate Crown to all three cards on small and large screens. Check highlight follows, tap to choose once, press then drag away to cancel, Home happiness unchanged. Check boss and rare item edges without obscured labels. Repeat with Reduce Motion, wrist down and VoiceOver. Profile 10 minutes with Instruments Energy Log.
+
 ## Review fixes (Codex review on PR 1, both in code that predates this branch)
 
 - [ ] Daily rings: `DailyManager.rollover()` now also runs when the app becomes active, so keeping the app alive past midnight no longer blocks today's claims. Test across midnight.

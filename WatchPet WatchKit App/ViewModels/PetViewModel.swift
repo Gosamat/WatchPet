@@ -66,6 +66,11 @@ final class PetViewModel: ObservableObject {
 
         pet     = loaded
         species = tree.species(for: loaded.speciesID)
+        if loaded.isEgg {
+            shakeProgress = Double(loaded.shakeCount) / Double(max(1, loaded.hatchThreshold))
+        } else if loaded.isEvolutionEgg {
+            shakeProgress = Double(loaded.evolutionEggShakeCount) / 2
+        }
     }
 
     // MARK: - Lifecycle
@@ -82,7 +87,7 @@ final class PetViewModel: ObservableObject {
         ShakeManager.shared.onShakeDetected = { [weak self] in
             Task { @MainActor in self?.handleShake() }
         }
-        ShakeManager.shared.startMonitoring()
+        if pet.isEgg || pet.isEvolutionEgg { ShakeManager.shared.startMonitoring() }
 
         // Wire AppDelegate so background tasks can reach this VM
         if let delegate = WKApplication.shared().delegate as? AppDelegate {
@@ -148,6 +153,7 @@ final class PetViewModel: ObservableObject {
 
     func play() {
         pet.play()
+        lastPlayedDate = Date()
         HapticManager.shared.playDirectionUp()
         save()
         checkEvolution()
@@ -163,6 +169,7 @@ final class PetViewModel: ObservableObject {
 
     func sleep() {
         pet.sleep()
+        lastNapDate = Date()
         HapticManager.shared.playStop()
         save()
         checkEvolution()
@@ -194,6 +201,7 @@ final class PetViewModel: ObservableObject {
     // MARK: - Shake / Egg hatching
 
     func handleShake() {
+        guard pet.isEgg || pet.isEvolutionEgg, !pet.hasRunAway else { return }
         if pet.isEgg {
             pet.shakeCount += 1
             shakeProgress = Double(pet.shakeCount) / Double(pet.hatchThreshold)
@@ -213,6 +221,7 @@ final class PetViewModel: ObservableObject {
     }
 
     private func hatchEgg() {
+        ShakeManager.shared.stopMonitoring()
         pet.isEgg = false
         pet.shakeCount = 0
         shakeProgress = 0
@@ -224,6 +233,7 @@ final class PetViewModel: ObservableObject {
 
     private func crackEvolutionEgg() {
         guard let newSpeciesID = pet.pendingEvolutionSpeciesID else { return }
+        ShakeManager.shared.stopMonitoring()
         pet.isEvolutionEgg = false
         pet.evolutionEggShakeCount = 0
         pet.pendingEvolutionSpeciesID = nil
@@ -265,6 +275,8 @@ final class PetViewModel: ObservableObject {
     // MARK: - Field events (observed by PetFieldView)
     /// Bumped every time the pet is fed — triggers food-drop animation.
     @Published var lastFedDate: Date     = .distantPast
+    @Published var lastPlayedDate: Date  = .distantPast
+    @Published var lastNapDate: Date     = .distantPast
     /// Bumped every time the pet is cleaned — triggers poop-clear animation.
     @Published var lastCleanedDate: Date = .distantPast
     /// Incremented each Crown-petting threshold — triggers floating hearts.
@@ -276,7 +288,7 @@ final class PetViewModel: ObservableObject {
 
     // MARK: - Evolution
     private func checkEvolution() {
-        guard !isEvolving else { return }
+        guard !isEvolving, !pet.isEgg, !pet.isEvolutionEgg, !pet.hasRunAway else { return }
 
         #if DEBUG
         // ── Debug fast-evo: one feed (hunger 80→100) unlocks evolution.
@@ -333,6 +345,7 @@ final class PetViewModel: ObservableObject {
         pet.pendingEvolutionSpeciesID = path.toSpeciesID
         pet.evolutionEggShakeCount = 0
         shakeProgress = 0
+        ShakeManager.shared.startMonitoring()
         save()
     }
 
@@ -376,5 +389,7 @@ final class PetViewModel: ObservableObject {
         shakeProgress = 0
         hasEncounter = false
         previousSteps = 0
+        ShakeManager.shared.startMonitoring()
+        save()
     }
 }

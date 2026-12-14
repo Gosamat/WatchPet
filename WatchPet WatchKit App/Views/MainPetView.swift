@@ -43,6 +43,7 @@ struct MainPetView: View {
     @State private var path: [Route] = []
     @State private var sheet: ActiveSheet?
     @State private var glowPulse = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     // Digital Crown petting
     @State private var crownValue: Double = 0
@@ -116,9 +117,10 @@ struct MainPetView: View {
             }
         }
         // ── Digital Crown petting ─────────────────────────────────────────
+        .focusable(path.isEmpty && sheet == nil && !busy && !petVM.pet.hasRunAway)
         .digitalCrownRotation($crownValue)
         .onChange(of: crownValue) { _, _ in
-            guard !petVM.pet.isEgg, !petVM.pet.isEvolutionEgg else { return }
+            guard path.isEmpty, sheet == nil, !busy, !petVM.pet.hasRunAway else { return }
             petVM.handleCrownRotation(delta: 0.5)
         }
         // ── Sensors feed the pet ──────────────────────────────────────────
@@ -255,11 +257,12 @@ struct MainPetView: View {
 
     private var dock: some View {
         HStack(spacing: 5) {
-            Button { sheet = .care } label: {
-                DockLabel(icon: .heart, title: "CARE", tint: Theme.pink, badge: careBadge)
+            Button {
+                if busy { petVM.handleShake() } else { sheet = .care }
+            } label: {
+                DockLabel(icon: busy ? .paw : .heart, title: busy ? "HATCH" : "CARE", tint: Theme.pink, badge: busy ? nil : careBadge)
             }
             .buttonStyle(PixelButtonStyle())
-            .disabled(busy)
             .doubleTapAction()
 
             NavigationLink(value: Route.fight) {
@@ -346,19 +349,19 @@ struct MainPetView: View {
             RoundedRectangle(cornerRadius: 12)
                 .stroke(Theme.ink, lineWidth: 2)
 
-            if petVM.isEvolving || petVM.pet.isEvolutionEgg {
-                evolutionFlash
-            } else {
-                eggHatchView
+            if petVM.pet.isEvolutionEgg && !reduceMotion {
+                evolutionFlash.opacity(0.4)
             }
+            eggHatchView
         }
         .frame(maxWidth: .infinity, minHeight: 96, maxHeight: .infinity)
         .onAppear {
+            guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 2.0).repeatForever(autoreverses: true)) {
                 glowPulse = true
             }
         }
-        .onTapGesture { sheet = .care }
+        .onTapGesture { petVM.handleShake() }
     }
 
     private var eggHatchView: some View {
@@ -386,10 +389,10 @@ struct MainPetView: View {
 
             VStack {
                 Spacer()
-                Text("SHAKE")
+                Text("SHAKE OR TAP")
                     .font(.number(9))
                     .foregroundStyle(ringColor)
-                    .modifier(Blink(active: true))
+                    .modifier(Blink(active: !reduceMotion))
                     .padding(.bottom, 4)
             }
         }
