@@ -18,9 +18,8 @@ struct PaywallView: View {
     }
 
     private let features: [(PixelIcon, Color, String)] = [
-        (.sparkle, Theme.gold,   "Evolve into every form"),
-        (.shield,  Theme.red,    "Full arena battle progression"),
-        (.star,    Theme.purple, "Complete compendium"),
+        (.sparkle, Theme.gold,   "Unlock evolution beyond baby"),
+        (.star,    Theme.purple, "Raise child and adult forms"),
         (.check,   Theme.green,  "One-time. No subscription."),
     ]
 
@@ -87,6 +86,13 @@ struct PaywallView: View {
                 PixelIconView(icon: .check, size: 14, color: Theme.green)
                 Text("UNLOCKED").font(.heading(13)).foregroundStyle(Theme.green)
             }
+        } else if unlockProduct == nil && !store.isLoadingProducts && !store.isFullGameUnlocked {
+            Text("PRICE UNAVAILABLE").font(.label(10)).foregroundStyle(Theme.text)
+            Button { Task { await store.loadProducts() } } label: {
+                Text("RETRY").font(.number(11)).foregroundStyle(Theme.ink)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+            }
+            .buttonStyle(PixelButtonStyle(fill: Theme.gold))
         } else {
             Button {
                 guard !isPurchasing else { return }
