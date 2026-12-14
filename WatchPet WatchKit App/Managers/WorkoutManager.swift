@@ -49,7 +49,7 @@ final class WorkoutManager: NSObject, ObservableObject {
 
     private override init() { super.init() }
 
-    var isActive: Bool { state == .running || state == .starting }
+    var isActive: Bool { state != .idle }
 
     // MARK: Zones
     /// 1 easy ... 5 max, based on a percentage of estimated max heart rate. 0 below 50%.
@@ -74,7 +74,11 @@ final class WorkoutManager: NSObject, ObservableObject {
         }
         state = .starting
         errorText = nil
-        await ActivityManager.shared.requestAuthorization()
+        guard await ActivityManager.shared.requestAuthorization() else {
+            errorText = "Health authorization unavailable."
+            state = .idle
+            return
+        }
         maxHR = ActivityManager.shared.maxHeartRate()
 
         let config = HKWorkoutConfiguration()
@@ -97,10 +101,13 @@ final class WorkoutManager: NSObject, ObservableObject {
             let start = Date()
             session.startActivity(with: start)
             try await builder.beginCollection(at: start)
+            guard self.session === session, state == .starting else { return }
             state = .running
             startTicker(from: start)
         } catch {
             errorText = "Could not start: \(error.localizedDescription)"
+            session?.end()
+            builder?.discardWorkout()
             state = .idle
             session = nil
             builder = nil
@@ -110,16 +117,26 @@ final class WorkoutManager: NSObject, ObservableObject {
     // MARK: Stop
     /// Ends the workout, saves it to Health and returns a summary.
     func stop() async -> WorkoutSummary? {
-        guard state == .running else { return nil }
+        guard state == .running, let current = session, let activeBuilder = builder else { return nil }
         state = .finishing
         tickTask?.cancel()
         tickTask = nil
-        session?.end()
+        current.end()
         do {
-            try await builder?.endCollection(at: Date())
-            _ = try await builder?.finishWorkout()
+            try await activeBuilder.endCollection(at: Date())
+            guard try await activeBuilder.finishWorkout() != nil else {
+                errorText = "Workout was not saved."
+                state = .idle
+                session = nil
+                builder = nil
+                return nil
+            }
         } catch {
             errorText = "Could not save: \(error.localizedDescription)"
+            state = .idle
+            session = nil
+            builder = nil
+            return nil
         }
         MotionManager.shared.refreshToday()
         let avg = hrSamples.isEmpty ? 0 : hrSamples.reduce(0, +) / Double(hrSamples.count)
@@ -166,7 +183,15 @@ extension WorkoutManager: HKWorkoutSessionDelegate {
 
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         let text = error.localizedDescription
-        Task { @MainActor in self.errorText = text }
+        Task { @MainActor in
+            guard self.session === workoutSession, self.state != .finishing else { return }
+            self.tickTask?.cancel()
+            self.builder?.discardWorkout()
+            self.session = nil
+            self.builder = nil
+            self.state = .idle
+            self.errorText = text
+        }
     }
 }
 
@@ -192,6 +217,9 @@ extension WorkoutManager: HKLiveWorkoutBuilderDelegate {
                 break
             }
         }
-        Task { @MainActor in self.apply(hr: hr, kcal: kcal, meters: meters) }
+        Task { @MainActor in
+            guard self.builder === workoutBuilder else { return }
+            self.apply(hr: hr, kcal: kcal, meters: meters)
+        }
     }
 }
