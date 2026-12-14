@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import WatchKit
 
 // MARK: - EncounterType
 enum EncounterType {
@@ -49,12 +50,12 @@ final class PetViewModel: ObservableObject {
             persistence.reset()
         }
 
-        var loaded = persistence.load() ?? VirtualPet()
+        var loaded = persistence.load() ?? Self.freshEgg(tree: tree)
 
         // Guard against stale saves whose speciesID no longer exists in the tree
         // (e.g. old saves before the evolution JSON was updated).
         if tree.species(for: loaded.speciesID) == nil {
-            loaded = VirtualPet()   // full reset — species + all stats
+            loaded = Self.freshEgg(tree: tree)   // full reset — species + all stats
         }
 
         // In DEBUG builds, skip the egg phase entirely so testers see the pet immediately.
@@ -358,9 +359,17 @@ final class PetViewModel: ObservableObject {
     }
 
     // MARK: - New game
+    /// A new egg that hatches into a random baby species. Pass the previous pet's compendium to keep it.
+    static func freshEgg(tree: EvolutionTree, seenSpeciesIDs: [String] = []) -> VirtualPet {
+        let babyID = tree.species.filter { $0.stage == 0 }.randomElement()?.id ?? VirtualPet().speciesID
+        return VirtualPet.newEgg(speciesID: babyID, seenSpeciesIDs: seenSpeciesIDs)
+    }
+
+    /// Starts a new egg. The compendium survives, everything else resets.
     func resetPet() {
+        let seen = pet.seenSpeciesIDs
         persistence.reset()
-        pet = VirtualPet()
+        pet = Self.freshEgg(tree: evolutionTree, seenSpeciesIDs: seen)
         species = evolutionTree.species(for: pet.speciesID)
         pendingEvolution = nil
         isEvolving = false

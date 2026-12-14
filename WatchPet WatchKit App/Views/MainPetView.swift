@@ -63,7 +63,10 @@ struct MainPetView: View {
                 }
 
                 if !dimmed { FXOverlay() }
-            }
+
+                if petVM.pet.hasRunAway && !dimmed {
+                    RunAwayView().environmentObject(petVM)
+                }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .fight:     BattleSetupView().environmentObject(petVM)
