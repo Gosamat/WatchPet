@@ -21,19 +21,18 @@ struct FoodInventory: Codable {
     // MARK: Refresh
     /// Resets `freeFoodRemaining` to the daily maximum if calendar day has changed.
     /// Call this before any read of `freeFoodRemaining`.
-    mutating func refreshIfNewDay() {
-        let cal = Calendar.current
-        if let last = lastFreeClaimDate, cal.isDateInToday(last) { return }
+    mutating func refreshIfNewDay(now: Date = Date(), calendar cal: Calendar = .current) {
+        if let last = lastFreeClaimDate, cal.isDate(last, inSameDayAs: now) { return }
         freeFoodRemaining = Self.dailyFreeFood
-        lastFreeClaimDate = Date()
+        lastFreeClaimDate = now
     }
 
     // MARK: Claiming
     /// Attempts to claim one free food charge.
     /// - Returns: `true` if a charge was consumed (or unlimited food is active); `false` if depleted.
     @discardableResult
-    mutating func claimFreeFood() -> Bool {
-        refreshIfNewDay()
+    mutating func claimFreeFood(now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        refreshIfNewDay(now: now, calendar: calendar)
         guard hasUnlimitedFood || freeFoodRemaining > 0 else { return false }
         if !hasUnlimitedFood { freeFoodRemaining -= 1 }
         return true
@@ -41,11 +40,14 @@ struct FoodInventory: Codable {
 
     // MARK: Computed helpers
     /// Whether the player can claim at least one free food charge right now.
-    var canClaim: Bool {
-        if hasUnlimitedFood { return true }
+    var canClaim: Bool { remainingToday() > 0 }
+
+    /// Free charges left today, correct even if the stored count is from yesterday.
+    func remainingToday(now: Date = Date(), calendar: Calendar = .current) -> Int {
+        if hasUnlimitedFood { return Self.dailyFreeFood }
         var copy = self
-        copy.refreshIfNewDay()
-        return copy.freeFoodRemaining > 0
+        copy.refreshIfNewDay(now: now, calendar: calendar)
+        return copy.freeFoodRemaining
     }
 
     /// The Date at which `freeFoodRemaining` will next reset (start of tomorrow).
