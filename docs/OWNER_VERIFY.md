@@ -37,3 +37,8 @@ Nothing on this branch was compiled in Xcode or run on a device. Only `Models/` 
 - [ ] IAP products in App Store Connect and a local `.storekit` file. Paywall copy claims: evolve into every form, full arena progression, complete compendium, one-time purchase. Confirm these match what the unlock really gates.
 - [ ] The paywall blocks the first evolution. Reviewer must be able to buy in sandbox. Add review notes.
 - [ ] App icon images, screenshots, privacy policy URL, age rating, DSA trader status.
+
+## Review fixes (Codex review on PR 1, both in code that predates this branch)
+
+- [ ] Daily rings: `DailyManager.rollover()` now also runs when the app becomes active, so keeping the app alive past midnight no longer blocks today's claims. Test across midnight.
+- [ ] Battle: backing out mid-animation no longer lets the pending AI turn or wave end run (`finished` checked after each await in `BattleViewModel`). Test by leaving a battle during a move animation, HP and coins must match the abandon result.

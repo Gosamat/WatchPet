@@ -135,14 +135,17 @@ final class BattleViewModel: ObservableObject {
         guard var b = battle else { return }
         let ev = b.perform(move, byPlayer: true)
         await present(ev, after: b)
+        guard !finished else { return }
         if b.isOver {
             await endWave(won: true)
             return
         }
         await pause(0.3)
+        guard !finished else { return }
         let reply = b.aiMove()
         let ev2 = b.perform(reply, byPlayer: false)
         await present(ev2, after: b)
+        guard !finished else { return }
         if b.isOver {
             await endWave(won: false)
             return
@@ -252,6 +255,7 @@ final class BattleViewModel: ObservableObject {
 
     // MARK: - Wave end
     private func endWave(won: Bool) async {
+        guard !finished else { return }
         if won {
             enemyDefeated = true
             fx.burst(.coins, at: BattleLayout.enemyAnchor, count: 18)
@@ -271,6 +275,7 @@ final class BattleViewModel: ObservableObject {
                 sheet = carried
             }
             await pause(0.9)
+            guard !finished else { return }
             if wave + 1 >= totalWaves {
                 phase = .chest
             } else {
@@ -282,6 +287,7 @@ final class BattleViewModel: ObservableObject {
             fx.flash(Theme.red, peak: 0.5)
             playerPose = .sleep
             await pause(1.0)
+            guard !finished else { return }
             finishLoss()
             phase = .lost
         }

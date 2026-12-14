@@ -97,6 +97,7 @@ struct MainPetView: View {
         .onDisappear { petVM.onDisappear() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
+                daily.rollover()
                 petVM.syncFromStore()
                 motion.refreshToday()
                 Task { await activity.refresh() }
