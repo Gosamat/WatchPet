@@ -206,14 +206,17 @@ final class BattleViewModel: ObservableObject {
 
             // Balatro tally: chips, then mult, then the total slams in
             banner?.chips = ev.chips
-            Haptics.tap()
+            ScoreCue.tick(1)
             await pause(0.26)
+            guard !finished else { return }
             banner?.mult = ev.mult
-            Haptics.tap()
+            ScoreCue.tick(2)
             await pause(0.26)
+            guard !finished else { return }
             banner?.crit = ev.crit
             banner?.total = ev.damage
             await pause(0.1)  // hit-stop: everything holds for a beat before the impact lands
+            guard !finished else { return }
 
             battle = state
             if byPlayer { enemyFlash = true; enemyHurt += 1 } else { playerFlash = true; playerHurt += 1 }
@@ -224,9 +227,9 @@ final class BattleViewModel: ObservableObject {
             if ev.crit {
                 fx.flash(Theme.gold, peak: 0.45)
                 fx.float("CRIT!", at: CGPoint(x: target.x, y: max(0.08, target.y - 0.15)), color: Theme.gold, size: 15)
-                Haptics.rise()
+                ScoreCue.tick(3)
             } else if byPlayer {
-                Haptics.tap()
+                ScoreCue.tick(min(3, 2 + state.player.combo))
             } else {
                 Haptics.thump()
             }
