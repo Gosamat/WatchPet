@@ -14,9 +14,17 @@ struct PixelSpriteView: View {
     var pixelSize:    CGFloat = 3
     /// Set true in complications / widgets where TimelineView.animation is unavailable.
     var isStatic:     Bool    = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    static func portrait(_ prefix: String, side: CGFloat) -> some View {
+        let width = UIImage(named: "\(prefix)_0")?.size.width ?? 16
+        let scale = side < width ? side / width : floor(side / width * 2) / 2
+        return PixelSpriteView(spritePrefix: prefix, frameCount: 1, pixelSize: scale, isStatic: true)
+            .frame(width: side, height: side)
+    }
 
     var body: some View {
-        if isStatic {
+        if isStatic || reduceMotion {
             spriteCanvas(frame: 0)
         } else {
             TimelineView(.animation(minimumInterval: 1.0 / fps)) { timeline in

@@ -12,9 +12,7 @@ struct PetActionsView: View {
     var body: some View {
         HStack(spacing: 8) {
             VStack(spacing: 2) {
-                PixelSpriteView(spritePrefix: entry.spritePrefix, frameCount: entry.frameCount,
-                                pixelSize: 2, isStatic: true)
-                    .frame(width: 32, height: 32)
+                PixelSpriteView.portrait(entry.spritePrefix, side: 32)
                 Text(entry.petName)
                     .font(.system(size: 9, weight: .heavy, design: .rounded))
                     .lineLimit(1)

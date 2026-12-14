@@ -67,6 +67,7 @@ struct MainPetView: View {
                 if petVM.pet.hasRunAway && !dimmed {
                     RunAwayView().environmentObject(petVM)
                 }
+            }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .fight:     BattleSetupView().environmentObject(petVM)
@@ -224,10 +225,10 @@ struct MainPetView: View {
     // MARK: Needs
     private var needsStrip: some View {
         HStack(spacing: 8) {
-            NeedMeter(icon: .apple,  value: petVM.pet.hunger,           color: Theme.orange)
-            NeedMeter(icon: .star,   value: petVM.pet.happiness,        color: Theme.gold)
-            NeedMeter(icon: .drop,   value: petVM.pet.cleanlinessScore, color: Theme.cyan)
-            NeedMeter(icon: .heart,  value: petVM.pet.health,           color: Theme.green)
+            NeedMeter(label: "Fullness", icon: .apple, value: petVM.pet.hunger, color: Theme.orange)
+            NeedMeter(label: "Happiness", icon: .star, value: petVM.pet.happiness, color: Theme.gold)
+            NeedMeter(label: "Cleanliness", icon: .drop, value: petVM.pet.cleanlinessScore, color: Theme.cyan)
+            NeedMeter(label: "Health", icon: .heart, value: petVM.pet.health, color: Theme.green)
         }
         .padding(.horizontal, 4)
     }

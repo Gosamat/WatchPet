@@ -143,11 +143,6 @@ struct PetComplicationEntryView: View {
         }
     }
 
-    private var sprite: some View {
-        PixelSpriteView(spritePrefix: entry.spritePrefix, frameCount: entry.frameCount,
-                        pixelSize: 2, isStatic: true)
-    }
-
     // MARK: - Circular
     // Wellness ring + sprite. A dot appears when the pet needs you.
     private var circularView: some View {
@@ -158,8 +153,7 @@ struct PetComplicationEntryView: View {
                 .trim(from: 0, to: CGFloat(entry.wellness) / 100)
                 .stroke(entry.mood.ringColor, style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
-            sprite
-                .frame(width: 28, height: 28)
+            PixelSpriteView.portrait(entry.spritePrefix, side: 28)
             if entry.needsAttention {
                 Circle()
                     .fill(Color.red)
@@ -169,14 +163,16 @@ struct PetComplicationEntryView: View {
         }
         .padding(2)
         .widgetAccentable()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(entry.petName))
+        .accessibilityValue(Text("Wellness \(entry.wellness)%, \(entry.urgent)"))
     }
 
     // MARK: - Rectangular
     // Sprite | name + state | hunger and HP bars
     private var rectangularView: some View {
         HStack(spacing: 6) {
-            sprite
-                .frame(width: 30, height: 30)
+            PixelSpriteView.portrait(entry.spritePrefix, side: 30)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 4) {
                     Text(entry.petName)
@@ -195,8 +191,8 @@ struct PetComplicationEntryView: View {
 
     // MARK: - Corner
     private var cornerView: some View {
-        sprite
-            .frame(width: 22, height: 22)
+        PixelSpriteView.portrait(entry.spritePrefix, side: 22)
+            .accessibilityLabel(Text("\(entry.petName), \(entry.urgent)"))
             .widgetLabel {
                 Text("\(entry.petName)  \(entry.urgent)")
                     .font(.system(size: 10, weight: .semibold))
@@ -239,7 +235,7 @@ struct PetComplicationWidget: Widget {
             PetComplicationEntryView(entry: entry)
                 .containerBackground(.clear, for: .widget)
         }
-        .configurationDisplayName("WatchPet")
+        .configurationDisplayName(Text(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Pet"))
         .description("Your creature at a glance.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryCorner, .accessoryInline])
     }

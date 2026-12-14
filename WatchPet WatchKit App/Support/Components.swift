@@ -24,12 +24,16 @@ struct CoinChip: View {
         .padding(.horizontal, 7).padding(.vertical, 3)
         .background(Capsule().fill(Theme.bg.opacity(0.7)))
         .overlay(Capsule().stroke(Theme.ink, lineWidth: 1.5))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Coins")
+        .accessibilityValue(Text("\(amount)"))
     }
 }
 
 // MARK: - NeedMeter
 // One need: pixel icon over a segmented bar. Flashes when it is critical.
 struct NeedMeter: View {
+    let label: LocalizedStringKey
     let icon: PixelIcon
     let value: Int
     let color: Color
@@ -41,6 +45,9 @@ struct NeedMeter: View {
         }
         .frame(maxWidth: .infinity)
         .juice(trigger: value / 10, scale: 1.12, tilt: 0)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(label))
+        .accessibilityValue(Text("\(value)%"))
     }
 }
 
