@@ -52,6 +52,13 @@ Needs Pillow. Re-runnable. Merges wilds and the new forms (`Tools/lines.py`) int
 
 ## Xcode checklist
 
+On Mac with Xcode 26 and XcodeGen installed, run `xcodegen generate` from
+the repository root, then open `WatchPet.xcodeproj`. `project.yml` owns
+target membership, generated plists, embedding and schemes. Set the Apple
+team and published `PET_PRIVACY_URL` in `Config/Brand.xcconfig` before
+distribution. Keep the existing IDs if already registered. Do not check in
+signing credentials. Verify the generated project against the following list.
+
 Targets and capabilities
 1. Watch app: add **HealthKit** (already), **Background Modes > Workout processing** (needed for Train).
 2. Info.plist (watch app): `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` (Train saves workouts), `NSMotionUsageDescription` (pedometer, floors, tilt).
@@ -61,7 +68,7 @@ Files
 4. Watch target: `Support/` (Theme, FX, PixelIcon, Components, PixelTabs, ItemIcons), `Models/Perk.swift`, `Models/DailyCheckIn.swift`, `Views/SpriteBox`, `Views/TodayView`, `TrainView`, `CatchGameView`, `RunAwayView`, `Managers/MotionManager`, `ActivityManager`, `WorkoutManager`, `DailyManager`, `ViewModels/PetViewModel+Sensors`, `Sprites.xcassets`.
 5. Widget extension: `Complication/` (all four files), plus the shared model files it already uses and `Support/PixelIcon.swift`, `Views/PixelSpriteView.swift`, `Sprites.xcassets`, `Managers/PersistenceManager.swift`. If the extension has a template `@main` bundle, delete it, `PetWidgetBundle` replaces it.
 6. `Models/Species.swift` and `Models/VirtualPet.swift` are shared with the widget.
-7. iPhone: supply the SwiftUI app entry point presenting `ContentView`, add `Views/PixelSpriteView.swift` and `Sprites.xcassets` from the watch folder. Include each platform's own `Assets.xcassets`. Set the iPhone `PrivacyPolicyURL` Info.plist key to the published HTTPS policy.
+7. iPhone: `CompanionApp.swift` presents `ContentView`, sharing `Views/PixelSpriteView.swift` and `Sprites.xcassets` from the watch folder. Each platform uses its own `Assets.xcassets`. Both apps read `PrivacyPolicyURL` from the generated plist.
 8. Include `Config/Brand.xcconfig` in all target configurations. See [naming](docs/NAMING.md), [launch gates](docs/LAUNCH_CHECKLIST.md), [store draft](docs/APPSTORE.md) and [art sources](docs/art/README.md).
 
 ## Status

@@ -1,4 +1,6 @@
 # Xcode
+/Config/Generated/
+/WatchPet.xcodeproj/
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/
 *.xcworkspace/xcshareddata/

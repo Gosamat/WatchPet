@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import Combine
 
 // MARK: - WorkoutSummary
 struct WorkoutSummary {

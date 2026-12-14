@@ -1,0 +1,98 @@
+name: WatchPet
+options:
+  deploymentTarget:
+    iOS: "26.0"
+    watchOS: "26.0"
+configFiles:
+  Debug: Config/Brand.xcconfig
+  Release: Config/Brand.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    PHONE_ID: com.watchpet.app
+targets:
+  Companion:
+    platform: iOS
+    type: application
+    sources:
+      - path: WatchPet iOS
+        excludes: [Managers/NearbyBattleManager.swift]
+      - WatchPet WatchKit App/Views/PixelSpriteView.swift
+      - WatchPet WatchKit App/Sprites.xcassets
+      - WatchPet WatchKit App/PrivacyInfo.xcprivacy
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: $(PHONE_ID)
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      TARGETED_DEVICE_FAMILY: "1"
+    info:
+      path: Config/Generated/Companion.plist
+      properties:
+        CFBundleDisplayName: $(PET_DISPLAY_NAME)
+        PrivacyPolicyURL: $(PET_PRIVACY_URL)
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+    dependencies:
+      - target: PetWatch
+        embed: true
+  PetWatch:
+    platform: watchOS
+    type: application
+    sources:
+      - path: WatchPet WatchKit App
+        excludes: [Complication]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: $(PHONE_ID).watchkitapp
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      CODE_SIGN_ENTITLEMENTS: WatchPet WatchKit App/WatchPet.entitlements
+      SKIP_INSTALL: YES
+    info:
+      path: Config/Generated/PetWatch.plist
+      properties:
+        CFBundleDisplayName: $(PET_DISPLAY_NAME)
+        PrivacyPolicyURL: $(PET_PRIVACY_URL)
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: $(PHONE_ID)
+        WKBackgroundModes: [workout-processing]
+        NSMotionUsageDescription: Use walking pace and stairs for pet activity, wrist shakes to hatch eggs and tilt to steer Catch.
+        NSHealthShareUsageDescription: Read steps, floors, energy, distance, workouts, heart rate, activity rings and sleep to show training progress and reward your pet. Use your date of birth to estimate heart rate zones.
+        NSHealthUpdateUsageDescription: Save training sessions you start, including active energy and distance, to Apple Health.
+    dependencies:
+      - target: PetWidgets
+        embed: true
+  PetWidgets:
+    platform: watchOS
+    type: app-extension
+    sources:
+      - WatchPet WatchKit App/Complication
+      - path: WatchPet WatchKit App/Models
+        excludes: [Perk.swift]
+      - WatchPet WatchKit App/Assets/EvolutionData.json
+      - WatchPet WatchKit App/Managers/PersistenceManager.swift
+      - WatchPet WatchKit App/Support/PixelIcon.swift
+      - WatchPet WatchKit App/Views/PixelSpriteView.swift
+      - WatchPet WatchKit App/Sprites.xcassets
+      - WatchPet WatchKit App/PrivacyInfo.xcprivacy
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: $(PHONE_ID).watchkitapp.widgets
+      APPLICATION_EXTENSION_API_ONLY: YES
+      SKIP_INSTALL: YES
+      CODE_SIGN_ENTITLEMENTS: Config/Widgets.entitlements
+    info:
+      path: Config/Generated/PetWidgets.plist
+      properties:
+        CFBundleDisplayName: $(PET_DISPLAY_NAME)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+schemes:
+  Companion:
+    build:
+      targets:
+        Companion: all
+  PetWatch:
+    build:
+      targets:
+        PetWatch: all

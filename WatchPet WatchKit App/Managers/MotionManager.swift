@@ -1,5 +1,6 @@
 import Foundation
 import CoreMotion
+import Combine
 
 // MARK: - MotionManager
 // CoreMotion front end: live pedometer (steps, cadence, floors) and wrist tilt for the catch game.

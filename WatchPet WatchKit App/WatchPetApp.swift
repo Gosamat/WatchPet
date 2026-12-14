@@ -25,6 +25,7 @@ struct WatchPetApp: App {
 
 // MARK: - AppDelegate
 // Handles background task callbacks and app lifecycle.
+@MainActor
 final class AppDelegate: NSObject, WKApplicationDelegate {
 
     // Injected by the app so background tasks can update pet state.

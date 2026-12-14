@@ -467,6 +467,13 @@ struct MoreMenuView: View {
                     row(m, .bag, Theme.pink, "BAG", "food, medicine, gear", badge: false) { onOpen(.sheet(.items)) }
                     row(m, .coin, Theme.gold, "SHOP", "coins and packs", badge: false) { onOpen(.sheet(.shop)) }
                     row(m, .star, Theme.purple, "STATS", "attributes, compendium", badge: false) { onOpen(.sheet(.stats)) }
+                    if let policy = Bundle.main.object(forInfoDictionaryKey: "PrivacyPolicyURL") as? String,
+                       let url = URL(string: policy), url.scheme == "https", url.host != nil {
+                        Link("PRIVACY POLICY", destination: url)
+                            .font(.label(11)).foregroundStyle(Theme.cyan)
+                    } else {
+                        Text("PRIVACY POLICY UNAVAILABLE").font(.label(10)).foregroundStyle(Theme.dim)
+                    }
                 }
                 .padding(.horizontal, m.s(8))
                 .padding(.vertical, m.s(4))

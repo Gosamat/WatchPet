@@ -4,6 +4,7 @@ import WatchKit
 // Schedules periodic background refresh so stat decay runs even when the app is closed.
 // watchOS budget is limited — we request ~20-minute intervals and the system honours them
 // when it has budget available.
+@MainActor
 final class BackgroundTaskManager {
 
     static let shared = BackgroundTaskManager()
