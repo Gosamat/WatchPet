@@ -1,12 +1,15 @@
 # App Store draft | English
 
-**Name:** pending owner approval. **Subtitle:** A pixel pet on your wrist
+**Name:** TOKIBOO. **Subtitle:** A pixel pet on your wrist
+
+**Internal draft only.** [Exact name conflict with another game](NAMING.md).
+Resolve before submission or promotion.
 
 **Keywords:** virtual,creature,hatch,raise,evolve,monster,battle,steps,fitness,companion,retro,egg,care
 
 ## Description
 
-What's inside your egg? Give your wrist a gentle shake to meet your new companion.
+What's inside your TOKIBOO egg? Tap the egg or gently shake your wrist to meet your new companion.
 
 Feed your pet, clean its habitat and turn the Digital Crown to give it some attention. As your pet grows, the way you care for it and train it helps decide what it becomes.
 
@@ -36,8 +39,8 @@ art in place of gameplay. Capture alternate accessible sizes separately for QA.
 
 ## Review notes to finalize after TestFlight
 
-Install both targets and launch on the watch first. Hatch the egg by gently
-shaking the wrist. Open Care to feed. For a direct sandbox purchase after
+Install both targets and launch on the watch first. Tap Hatch repeatedly
+or gently shake the wrist. Open Care to feed. For a direct sandbox purchase after
 hatching use More > Shop > Packs, choose Full Game (`com.watchpet.fullgame`).
 Restore Purchases is below products. First baby-to-child evolution is gated.
 Supply tested real-time evolution prerequisites and a reviewer-accessible
@@ -48,7 +51,7 @@ for in-game rewards. Open iPhone Compendium after a watch save. Do not
 advertise multiplayer, cloud backup, medical benefits or phone checkout.
 Confirm denial behavior before claiming any permission is optional for play.
 
-**Submission blockers:** approved name, support and privacy URLs, iPhone
+**Submission blockers:** name clearance and reservation, support and privacy URLs, iPhone
 `PrivacyPolicyURL` HTTPS Info.plist value, in-app policy access on watch,
 age rating, export compliance, EU trader status, data disclosures, localized
 IAP listings and review screenshots. Verify theme branding rights before

@@ -1,4 +1,7 @@
-# Launch gates | 2026-12-14
+# TOKIBOO launch gates | 2026-12-14
+
+**Name conflict:** [Tokiboo is already an iPhone game](NAMING.md).
+Resolve rights and App Store Connect availability before publishing.
 
 **Hold submission.** Based on `agent/finish-v1` at `97cbdea`. Windows Swift
 frontend parsing checks syntax only. No Apple SDK type-check, simulator run,

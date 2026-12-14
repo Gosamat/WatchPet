@@ -1,6 +1,24 @@
-# A name for the pet on your wrist
+# TOKIBOO | owner decision, 2026-12-14
 
-**Recommendation: Tockiboo** (TOCK-ee-boo). Say “My Tockiboo just hatched.”
+**Hold publication.** Owner chose TOKIBOO, without the “c”. An exact title
+already exists in the same category. Capitalization does not distinguish it.
+
+| Quick screen, 2026-12-14 | Evidence |
+|---|---|
+| App Store | [US](https://apps.apple.com/us/app/tokiboo/id1613402938), [Portugal](https://apps.apple.com/pt/app/tokiboo/id1613402938) and [UK](https://apps.apple.com/gb/app/tokiboo/id1613402938) returned Wouter Willebrands' **Tokiboo**, an iPhone puzzle game released July 22, 2022. [Apple search](https://itunes.apple.com/search?country=pt&entity=software&term=Tokiboo&limit=200) ID 1613402938. |
+| Trademark | Existing game is direct evidence of commercial use, not registration. [Bing](https://www.bing.com/search?q=%22Tokiboo%22+trademark) inconclusive. [Justia](https://trademarks.justia.com/search?q=tokiboo) and [Trademarkia](https://www.trademarkia.com/search/trademarks?query=tokiboo) returned 403. No legal clearance. |
+| Domain | [Verisign RDAP](https://rdap.verisign.com/com/v1/domain/TOKIBOO.COM) returned 404 for tokiboo.com. No record observed, not guaranteed available. |
+| Handles | [Instagram](https://www.instagram.com/tokiboo/) and [GitHub](https://github.com/Tokiboo) occupied. The game links to that GitHub account. [TikTok](https://www.tiktok.com/@tokiboo) and [YouTube](https://www.youtube.com/@tokiboo) returned generic or consent pages, availability unknown. Nothing reserved. |
+
+Before release, check App Store Connect and obtain a rights assessment for
+software, games and entertainment (9, 28, 41) including similar spellings via
+[TMview](https://www.tmdn.org/tmview/), [INPI Portugal](https://inpi.justica.gov.pt/),
+[USPTO](https://tmsearch.uspto.gov/) and [WIPO](https://branddb.wipo.int/).
+If unresolved, choose a distinct name rather than a near spelling.
+
+## Earlier shortlist (historical, not selected)
+
+**1. Tockiboo** (TOCK-ee-boo).
 It sounds like a creature, evokes a clock and leaves room for every species.
 The surprise in “boo” fits the random egg. Check confusion with Toki and
 similar spellings before spending on a wordmark.
@@ -41,18 +59,13 @@ purchase guarantee. Generic Instagram pages are unknown, not free.
 | Strappu | Strap + playful ending, accessory ambiguity | Unknown | 0 | 404 | Taken |
 | Tickletail | Tick + playful tail, existing social identity | Weak | 38 | Registered | Taken |
 
-Before selection: ask English and Portuguese speakers to spell the top three
-after hearing them. Check app reservations in App Store Connect, EUIPO/TMview,
-INPI Portugal, USPTO and WIPO for similar sounds and spellings in software,
-games and entertainment (9, 28, 41). Check TikTok, YouTube and Instagram
-manually, including `play` + name. No names or accounts reserved.
-
 ## Applying the owner's choice
 
-No rename yet. When restoring the Xcode project, include `Config/Brand.xcconfig`
-in Debug and Release for iPhone, watch and widget. Remove target overrides.
-Generated plists use `INFOPLIST_KEY_CFBundleDisplayName`. For existing plists
-set `CFBundleDisplayName` to `$(PET_DISPLAY_NAME)`. Then edit only
-`PET_DISPLAY_NAME` and verify all three built bundles and the widget gallery.
-Keep persistence keys, bundle identifiers, App Group and StoreKit IDs stable.
+`Config/Brand.xcconfig` sets `PET_DISPLAY_NAME` for Debug and Release.
+`project.yml` feeds it to all three `CFBundleDisplayName` values. Regenerate
+[art](art/README.md) after changes. Icons contain no text.
+Keep `com.watchpet.app`, its watch/widget IDs, App Group, save keys and
+StoreKit IDs stable. Changing bundle IDs requires matching App IDs and signing
+profiles, can break paired embedding and upgrade continuity, and is not a
+display rename. Existing registrations have not been verified.
 Store listing, localizations, policy and marketing copy are separate.

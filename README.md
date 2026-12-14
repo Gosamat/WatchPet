@@ -1,4 +1,8 @@
-# WatchPet
+# TOKIBOO
+
+Owner-selected display name. **Hold public release:** [an existing iPhone game
+uses the same name](docs/NAMING.md). `Config/Brand.xcconfig` controls the
+display name. WatchPet remains the repository and Xcode project identifier.
 
 Digimon-style pet for Apple Watch: raise it, hatch it, evolve it, train with it, fight wild monsters.
 
@@ -33,7 +37,7 @@ Flat panels, 2pt ink outlines, hard offset shadows, one accent per context, no g
 ## Widgets and complications
 
 Widget bundle (`Complication/`): `PetWidgetBundle` registers
-- **WatchPet complication** (circular wellness ring, rectangular bars, corner, inline). Its timeline projects the pet's decay for the next 4 hours, so the face stays honest and the Smart Stack knows when the pet will need you (entry relevance).
+- **TOKIBOO complication** (circular wellness ring, rectangular bars, corner, inline). Its timeline projects the pet's decay for the next 4 hours, so the face stays honest and the Smart Stack knows when the pet will need you (entry relevance).
 - **Pet Care** Smart Stack card: Feed / Play / Clean buttons that work without opening the app (App Intents in `PetIntents.swift`; also usable from Shortcuts and Siri).
 
 Changes made by widget buttons are synced back into the app when it returns to the foreground (`syncFromStore`).
