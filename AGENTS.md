@@ -37,7 +37,7 @@ Needs Swift 6.x (`winget install Swift.Toolchain`) and VS Build Tools with the W
 
 Roster and sprites: `python Tools\build_assets.py` (needs Pillow), then commit the regenerated JSON and assets.
 
-App build: open the Xcode project on a Mac (not in the repo yet, see roadmap), Xcode 26, scheme for the watch app.
+App build: run `xcodegen generate` on a Mac from `project.yml`, then open `WatchPet.xcodeproj` in Xcode 26. Schemes: Companion and PetWatch. Never hand-edit generated files.
 
 ## What an agent cannot verify
 

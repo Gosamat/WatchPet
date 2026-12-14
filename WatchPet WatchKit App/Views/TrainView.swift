@@ -34,7 +34,6 @@ struct TrainView: View {
         .navigationTitle("Train")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: workout.zone) { _, z in zoneChanged(z) }
-        .onDisappear { if !workout.isActive { motion.stopPedometer() } }
     }
 
     // MARK: Start
@@ -131,7 +130,7 @@ struct TrainView: View {
                     .frame(maxWidth: .infinity, minHeight: m.s(32))
             }
             .buttonStyle(PixelButtonStyle(fill: Theme.red.opacity(0.55)))
-            .disabled(workout.state == .finishing)
+            .disabled(workout.state != .running)
         }
         .padding(.horizontal, m.s(10))
     }
@@ -188,7 +187,6 @@ struct TrainView: View {
     // MARK: Actions
     private func finish() async {
         guard let s = await workout.stop() else { return }
-        motion.stopPedometer()
         let r = petVM.completeWorkout(s)
         summary = s
         reward = r

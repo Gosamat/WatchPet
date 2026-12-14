@@ -35,6 +35,7 @@ struct MainPetView: View {
     @ObservedObject private var motion    = MotionManager.shared
     @ObservedObject private var activity  = ActivityManager.shared
     @ObservedObject private var daily     = DailyManager.shared
+    @ObservedObject private var store     = StoreManager.shared
     @ObservedObject private var workout   = WorkoutManager.shared
     @Environment(\.fx) private var fx
     @Environment(\.isLuminanceReduced) private var dimmed
@@ -96,23 +97,62 @@ struct MainPetView: View {
             daily.rollover()
             Task { await activity.refresh() }
         }
+        .alert("Trail find", isPresented: Binding(
+            get: { petVM.hasEncounter && path.isEmpty && sheet == nil && !busy &&
+                !petVM.pet.hasRunAway && !petVM.isEvolving && !petVM.showPaywall &&
+                petVM.pendingEvolution == nil && scenePhase == .active },
+            set: { if !$0 { petVM.hasEncounter = false } }
+        )) {
+            if petVM.encounterType == .battle {
+                Button("Visit arena") { path.append(.fight) }
+            } else {
+                Button("Collect") {
+                    if let item = items.rollItemDrop(source: .walking) {
+                        items.addItem(item.id)
+                        fx?.float(item.name, at: CGPoint(x: 0.5, y: 0.4), color: item.rarity.tint)
+                    } else {
+                        items.addCoins(1)
+                        fx?.float("+1 COIN", at: CGPoint(x: 0.5, y: 0.4), color: Theme.gold)
+                    }
+                    Haptics.good()
+                }
+            }
+            Button("Skip", role: .cancel) {}
+        } message: {
+            Text(petVM.encounterType == .battle ? "A wild challenger appeared." : "Your pet found something on the trail.")
+        }
         .onDisappear { petVM.onDisappear() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 daily.rollover()
                 petVM.syncFromStore()
+                petVM.applyTimeDecay()
+                petVM.save()
+                petVM.fetchHealthKitSteps()
+                motion.startPedometer()
                 motion.refreshToday()
                 Task { await activity.refresh() }
+            } else if phase == .background && !workout.isActive {
+                motion.stopPedometer()
             }
+        }
+        .onChange(of: store.entitlementsLoaded) { _, loaded in
+            if loaded { petVM.checkEvolution() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .fullGameUnlocked)) { _ in
             petVM.onFullGamePurchased()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .externalPetCare)) { _ in
+            petVM.syncFromStore()
         }
         // Keep the real-world numbers fresh while the app is open
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
+                guard !Task.isCancelled else { return }
+                guard scenePhase == .active else { continue }
                 motion.refreshToday()
+                petVM.fetchHealthKitSteps()
                 await activity.refresh()
             }
         }
@@ -431,7 +471,6 @@ struct MainPetView: View {
         fx?.shakeScreen()
         fx?.burst(.dust, at: CGPoint(x: 0.5, y: 0.42), count: 10)
         fx?.float("CRACK!", at: CGPoint(x: 0.5, y: 0.30), color: .goldYellow, size: 14)
-        HapticManager.shared.playClick()
     }
 
     /// Hatch / evolve payoff: white-out flash, confetti, fanfare.
@@ -440,13 +479,19 @@ struct MainPetView: View {
         fx?.burst(.confetti, at: CGPoint(x: 0.5, y: 0.42), count: 34, spread: 1.5, life: 1.2)
         fx?.burst(.sparkles, at: CGPoint(x: 0.5, y: 0.42), count: 18, spread: 1.2, life: 1.0)
         fx?.float(title, at: CGPoint(x: 0.5, y: 0.25), color: .goldYellow, size: 18, life: 1.4)
-        HapticManager.shared.playSuccess()
+        switch petVM.currentSpecies?.affinityValue {
+        case .athleticism: Haptics.rise()
+        case .combat: Haptics.thump()
+        case .wisdom: Haptics.fanfare()
+        case .cuteness, nil: Haptics.good()
+        }
     }
 }
 
 // MARK: - MoreMenuView
 // Everything that is not a daily action: rewards, minigame, bag, shop, stats and compendium.
 struct MoreMenuView: View {
+    @ObservedObject private var alerts = NotificationManager.shared
 
     let claimable: Int
     fileprivate var onOpen: (MoreTarget) -> Void
@@ -467,6 +512,20 @@ struct MoreMenuView: View {
                     row(m, .bag, Theme.pink, "BAG", "food, medicine, gear", badge: false) { onOpen(.sheet(.items)) }
                     row(m, .coin, Theme.gold, "SHOP", "coins and packs", badge: false) { onOpen(.sheet(.shop)) }
                     row(m, .star, Theme.purple, "STATS", "attributes, compendium", badge: false) { onOpen(.sheet(.stats)) }
+                    Toggle("Pet alerts", isOn: Binding(get: { alerts.enabled }, set: { value in
+                        Task { await alerts.setEnabled(value) }
+                    }))
+                    .font(.label(11))
+                    .disabled(alerts.requesting)
+                    Text(alerts.message ?? "Daily at 18:00, discoveries and evolution.")
+                        .font(.label(10)).foregroundStyle(Theme.dim)
+                    if let policy = Bundle.main.object(forInfoDictionaryKey: "PrivacyPolicyURL") as? String,
+                       let url = URL(string: policy), url.scheme == "https", url.host != nil {
+                        Link("PRIVACY POLICY", destination: url)
+                            .font(.label(11)).foregroundStyle(Theme.cyan)
+                    } else {
+                        Text("PRIVACY POLICY UNAVAILABLE").font(.label(10)).foregroundStyle(Theme.dim)
+                    }
                 }
                 .padding(.horizontal, m.s(8))
                 .padding(.vertical, m.s(4))

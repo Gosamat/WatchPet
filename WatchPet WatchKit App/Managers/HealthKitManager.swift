@@ -11,18 +11,6 @@ final class HealthKitManager {
     private let store = HKHealthStore()
     private init() {}
 
-    // MARK: Authorization
-    func requestAuthorization() async {
-        guard HKHealthStore.isHealthDataAvailable() else { return }
-
-        // One shared request (steps, HR, rings, sleep, workouts) so the user sees a single prompt.
-        do {
-            try await store.requestAuthorization(toShare: HealthTypes.share, read: HealthTypes.read)
-        } catch {
-            print("[HealthKitManager] Auth error: \(error)")
-        }
-    }
-
     // MARK: Today's steps
     func fetchTodaySteps() async -> Int {
         guard let stepType = HKObjectType.quantityType(forIdentifier: .stepCount) else { return 0 }

@@ -4,6 +4,7 @@ import WatchKit
 // Schedules periodic background refresh so stat decay runs even when the app is closed.
 // watchOS budget is limited — we request ~20-minute intervals and the system honours them
 // when it has budget available.
+@MainActor
 final class BackgroundTaskManager {
 
     static let shared = BackgroundTaskManager()
@@ -31,8 +32,8 @@ final class BackgroundTaskManager {
             switch task {
             case let refreshTask as WKApplicationRefreshBackgroundTask:
                 // Update pet stats for the time elapsed since last save
+                petViewModel.syncFromStore()
                 petViewModel.applyTimeDecay()
-                petViewModel.fetchHealthKitSteps()
                 petViewModel.save()
 
                 // Schedule the next refresh

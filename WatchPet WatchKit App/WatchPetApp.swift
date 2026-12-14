@@ -11,28 +11,31 @@ struct WatchPetApp: App {
 
     var body: some Scene {
         WindowGroup {
-            MainPetView()
-                .environmentObject(petVM)
-                .environmentObject(fx)
-                .environment(\.fx, fx)
-                .onAppear {
-                    // Give the AppDelegate a reference so background tasks can update state.
-                    appDelegate.petVM = petVM
-                }
+            if petVM.loadFailed {
+                Text("Could not load pet data. Your save was not replaced. Check for an app update.")
+                    .font(.body).padding()
+            } else {
+                MainPetView()
+                    .environmentObject(petVM)
+                    .environmentObject(fx)
+                    .environment(\.fx, fx)
+                    .onAppear { appDelegate.petVM = petVM }
+            }
         }
     }
 }
 
 // MARK: - AppDelegate
 // Handles background task callbacks and app lifecycle.
+@MainActor
 final class AppDelegate: NSObject, WKApplicationDelegate {
 
     // Injected by the app so background tasks can update pet state.
     var petVM: PetViewModel?
 
     func applicationDidFinishLaunching() {
+        NotificationManager.shared.register()
         BackgroundTaskManager.shared.scheduleNextRefresh()
-        Task { await HealthKitManager.shared.requestAuthorization() }
     }
 
     func applicationWillResignActive() {

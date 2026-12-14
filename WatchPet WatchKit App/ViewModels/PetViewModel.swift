@@ -18,6 +18,7 @@ final class PetViewModel: ObservableObject {
     @Published var evolutionTree: EvolutionTree
     @Published var pendingEvolution: EvolutionPath?   // non-nil when evolution is ready
     @Published var isEvolving: Bool = false
+    let loadFailed: Bool
     @Published var heartRate: Double? = nil
 
     // MARK: Egg / shake state
@@ -35,28 +36,17 @@ final class PetViewModel: ObservableObject {
     private let persistence  = PersistenceManager.shared
     private let healthKit    = HealthKitManager.shared
 
-    // Track previous steps to detect deltas for encounter checks
-    private var previousSteps: Int = 0
-
     // MARK: Init
     init() {
         // Use a local constant so we can reference the tree before self is fully initialised.
         let tree = EvolutionTree.load()
         evolutionTree = tree
 
-        // If the tree failed to load (empty) wipe any stale save so we start fresh.
-        // This guards against a corrupted/missing JSON at runtime.
-        if tree.species.isEmpty {
-            persistence.reset()
-        }
-
-        var loaded = persistence.load() ?? Self.freshEgg(tree: tree)
-
-        // Guard against stale saves whose speciesID no longer exists in the tree
-        // (e.g. old saves before the evolution JSON was updated).
-        if tree.species(for: loaded.speciesID) == nil {
-            loaded = Self.freshEgg(tree: tree)   // full reset — species + all stats
-        }
+        let saved = PersistenceManager.shared.load()
+        var loaded = saved ?? Self.freshEgg(tree: tree)
+        loadFailed = (saved == nil && PersistenceManager.shared.hasSave)
+            || tree.species(for: loaded.speciesID) == nil
+            || (loaded.isEvolutionEgg && tree.species(for: loaded.pendingEvolutionSpeciesID ?? "") == nil)
 
         // In DEBUG builds, skip the egg phase entirely so testers see the pet immediately.
         #if DEBUG
@@ -76,12 +66,12 @@ final class PetViewModel: ObservableObject {
     // MARK: - Lifecycle
 
     func onAppear() {
+        syncFromStore()
         applyTimeDecay()
+        save()
         fetchHealthKitSteps()
         checkEvolution()
         BackgroundTaskManager.shared.scheduleNextRefresh()
-        NotificationManager.shared.requestAuthorization()
-        Task { await fetchHeartRate() }
 
         // Wire up ShakeManager callback and start monitoring
         ShakeManager.shared.onShakeDetected = { [weak self] in
@@ -112,13 +102,20 @@ final class PetViewModel: ObservableObject {
 
     // MARK: - HealthKit
     func fetchHealthKitSteps() {
+        let petID = pet.id
         Task {
-            await HealthKitManager.shared.requestAuthorization()
+            guard await ActivityManager.shared.requestAuthorization() else { return }
+            let sampled = Date()
             let steps = await healthKit.fetchTodaySteps()
-            checkForEncounter(newSteps: steps, previousSteps: previousSteps)
-            previousSteps = steps
-            pet.applyStepGain(steps)
+            guard pet.id == petID, Calendar.current.isDateInToday(sampled) else { return }
+            syncFromStore()
+            let delta = pet.applyStepGain(steps, at: sampled)
+            if delta > 0 {
+                checkForEncounter(newSteps: steps, previousSteps: steps - delta)
+                save()
+            }
             checkEvolution()
+            await fetchHeartRate()
         }
     }
 
@@ -128,10 +125,8 @@ final class PetViewModel: ObservableObject {
 
     // MARK: - Walk encounter
     private func checkForEncounter(newSteps: Int, previousSteps: Int) {
-        let stepDelta = newSteps - previousSteps
-        guard stepDelta > 100 else { return }
-
-        let rolls = stepDelta / 100
+        let rolls = newSteps / 100 - previousSteps / 100
+        guard rolls > 0, !pet.isEgg, !pet.isEvolutionEgg, !hasEncounter else { return }
         for _ in 0..<rolls {
             if Double.random(in: 0..<1) < 0.15 {
                 encounterType = Double.random(in: 0..<1) < 0.5 ? .item : .battle
@@ -225,7 +220,6 @@ final class PetViewModel: ObservableObject {
         pet.isEgg = false
         pet.shakeCount = 0
         shakeProgress = 0
-        HapticManager.shared.playSuccess()
         species = evolutionTree.species(for: pet.speciesID)
         discoverSpecies(pet.speciesID)
         save()
@@ -243,7 +237,6 @@ final class PetViewModel: ObservableObject {
         pet.stageStarted = Date()
         species = evolutionTree.species(for: pet.speciesID)
         isEvolving = false
-        HapticManager.shared.playSuccess()
         discoverSpecies(newSpeciesID)
         save()
     }
@@ -287,7 +280,7 @@ final class PetViewModel: ObservableObject {
     private var evolutionBlockedForPaywall: Bool = false
 
     // MARK: - Evolution
-    private func checkEvolution() {
+    func checkEvolution() {
         guard !isEvolving, !pet.isEgg, !pet.isEvolutionEgg, !pet.hasRunAway else { return }
 
         #if DEBUG
@@ -309,6 +302,7 @@ final class PetViewModel: ObservableObject {
            evolutionTree.species(for: path.toSpeciesID)?.stage == 1,
            !StoreManager.shared.isFullGameUnlocked {
             pendingEvolution = nil
+            guard StoreManager.shared.entitlementsLoaded else { return }
             if !evolutionBlockedForPaywall {
                 evolutionBlockedForPaywall = true
                 showPaywall = true
@@ -337,6 +331,12 @@ final class PetViewModel: ObservableObject {
     /// that the player cracks open by shaking the watch.
     func triggerEvolution() {
         guard let path = pendingEvolution else { return }
+        if evolutionTree.species(for: path.toSpeciesID)?.stage == 1, !StoreManager.shared.isFullGameUnlocked {
+            #if !DEBUG
+            checkEvolution()
+            return
+            #endif
+        }
         isEvolving = true
         pendingEvolution = nil
 
@@ -351,6 +351,7 @@ final class PetViewModel: ObservableObject {
 
     // MARK: - Persistence
     func save() {
+        guard !loadFailed else { return }
         persistence.save(pet)
         // Keep iPhone companion in sync on every save
         WatchConnectivityManager.shared.syncPet(pet)
@@ -381,14 +382,12 @@ final class PetViewModel: ObservableObject {
     /// Starts a new egg. The compendium survives, everything else resets.
     func resetPet() {
         let seen = pet.seenSpeciesIDs
-        persistence.reset()
         pet = Self.freshEgg(tree: evolutionTree, seenSpeciesIDs: seen)
         species = evolutionTree.species(for: pet.speciesID)
         pendingEvolution = nil
         isEvolving = false
         shakeProgress = 0
         hasEncounter = false
-        previousSteps = 0
         ShakeManager.shared.startMonitoring()
         save()
     }

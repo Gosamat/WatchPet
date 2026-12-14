@@ -173,7 +173,9 @@ struct CompendiumTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    if connectivity.petSnapshot == nil {
+                    if let error = connectivity.syncError {
+                        Text(error).font(.callout).padding(.horizontal)
+                    } else if connectivity.petSnapshot == nil {
                         Text("Open the app on your Apple Watch to sync discoveries.")
                             .font(.callout)
                             .padding(.horizontal)
