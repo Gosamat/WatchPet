@@ -60,5 +60,6 @@ extension PetViewModel {
     func syncFromStore() {
         guard let stored = PersistenceManager.shared.load(), stored.lastSaved > pet.lastSaved else { return }
         pet = stored
+        WatchConnectivityManager.shared.syncPet(stored)
     }
 }

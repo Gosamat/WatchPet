@@ -101,18 +101,30 @@ struct MainPetView: View {
             if phase == .active {
                 daily.rollover()
                 petVM.syncFromStore()
+                petVM.applyTimeDecay()
+                petVM.save()
+                petVM.fetchHealthKitSteps()
+                motion.startPedometer()
                 motion.refreshToday()
                 Task { await activity.refresh() }
+            } else if phase == .background && !workout.isActive {
+                motion.stopPedometer()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .fullGameUnlocked)) { _ in
             petVM.onFullGamePurchased()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .externalPetCare)) { _ in
+            petVM.syncFromStore()
+        }
         // Keep the real-world numbers fresh while the app is open
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(60))
+                guard !Task.isCancelled else { return }
+                guard scenePhase == .active else { continue }
                 motion.refreshToday()
+                petVM.fetchHealthKitSteps()
                 await activity.refresh()
             }
         }
@@ -447,6 +459,7 @@ struct MainPetView: View {
 // MARK: - MoreMenuView
 // Everything that is not a daily action: rewards, minigame, bag, shop, stats and compendium.
 struct MoreMenuView: View {
+    @ObservedObject private var alerts = NotificationManager.shared
 
     let claimable: Int
     fileprivate var onOpen: (MoreTarget) -> Void
@@ -467,6 +480,13 @@ struct MoreMenuView: View {
                     row(m, .bag, Theme.pink, "BAG", "food, medicine, gear", badge: false) { onOpen(.sheet(.items)) }
                     row(m, .coin, Theme.gold, "SHOP", "coins and packs", badge: false) { onOpen(.sheet(.shop)) }
                     row(m, .star, Theme.purple, "STATS", "attributes, compendium", badge: false) { onOpen(.sheet(.stats)) }
+                    Toggle("Pet alerts", isOn: Binding(get: { alerts.enabled }, set: { value in
+                        Task { await alerts.setEnabled(value) }
+                    }))
+                    .font(.label(11))
+                    .disabled(alerts.requesting)
+                    Text(alerts.message ?? "Daily at 18:00, discoveries and evolution.")
+                        .font(.label(10)).foregroundStyle(Theme.dim)
                     if let policy = Bundle.main.object(forInfoDictionaryKey: "PrivacyPolicyURL") as? String,
                        let url = URL(string: policy), url.scheme == "https", url.host != nil {
                         Link("PRIVACY POLICY", destination: url)

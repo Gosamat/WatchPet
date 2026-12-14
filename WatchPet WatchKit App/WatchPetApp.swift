@@ -32,8 +32,8 @@ final class AppDelegate: NSObject, WKApplicationDelegate {
     var petVM: PetViewModel?
 
     func applicationDidFinishLaunching() {
+        NotificationManager.shared.register()
         BackgroundTaskManager.shared.scheduleNextRefresh()
-        Task { await HealthKitManager.shared.requestAuthorization() }
     }
 
     func applicationWillResignActive() {
