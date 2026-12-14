@@ -65,6 +65,7 @@ struct VirtualPet: Codable {
     var battleWins:     Int = 0
     var battlesFought:  Int = 0
     var stepsToday:     Int = 0
+    var stepSampleDate: Date?
 
     // Time tracking
     var lastSaved:    Date = Date()
@@ -241,14 +242,23 @@ struct VirtualPet: Codable {
     }
 
     // MARK: HealthKit update
-    mutating func applyStepGain(_ newSteps: Int) {
-        let delta = max(0, newSteps - stepsToday)
-        stepsToday   = newSteps
-        totalSteps  += delta
-        let gainMult: Int = isSick ? 1 : 2
-        let gain = (delta / 200) * gainMult / 2
+    @discardableResult
+    mutating func applyStepGain(_ newSteps: Int, at date: Date = Date(), calendar: Calendar = .current) -> Int {
+        guard !hasRunAway, newSteps >= 0, date >= (stepSampleDate ?? .distantPast) else { return 0 }
+        if !calendar.isDate(stepSampleDate ?? lastSaved, inSameDayAs: date) {
+            stepsToday = 0
+        }
+        stepSampleDate = date
+        // A temporarily empty Health query must not pay the same steps twice.
+        guard newSteps > stepsToday else { return 0 }
+        let delta = newSteps - stepsToday
+        let threshold = isSick ? 400 : 200
+        let gain = newSteps / threshold - stepsToday / threshold
+        stepsToday = newSteps
+        totalSteps += delta
         attributes.athleticism = min(100, attributes.athleticism + gain)
-        if delta > 0 { happiness = min(100, happiness + 1) }
+        happiness = min(100, happiness + 1)
+        return delta
     }
 
     // MARK: Battle outcome

@@ -32,8 +32,8 @@ final class BackgroundTaskManager {
             switch task {
             case let refreshTask as WKApplicationRefreshBackgroundTask:
                 // Update pet stats for the time elapsed since last save
+                petViewModel.syncFromStore()
                 petViewModel.applyTimeDecay()
-                petViewModel.fetchHealthKitSteps()
                 petViewModel.save()
 
                 // Schedule the next refresh

@@ -35,9 +35,6 @@ final class PetViewModel: ObservableObject {
     private let persistence  = PersistenceManager.shared
     private let healthKit    = HealthKitManager.shared
 
-    // Track previous steps to detect deltas for encounter checks
-    private var previousSteps: Int = 0
-
     // MARK: Init
     init() {
         // Use a local constant so we can reference the tree before self is fully initialised.
@@ -65,6 +62,7 @@ final class PetViewModel: ObservableObject {
         #endif
 
         pet     = loaded
+        pet.stepSampleDate = loaded.stepSampleDate ?? loaded.lastSaved
         species = tree.species(for: loaded.speciesID)
         if loaded.isEgg {
             shakeProgress = Double(loaded.shakeCount) / Double(max(1, loaded.hatchThreshold))
@@ -76,12 +74,12 @@ final class PetViewModel: ObservableObject {
     // MARK: - Lifecycle
 
     func onAppear() {
+        syncFromStore()
         applyTimeDecay()
+        save()
         fetchHealthKitSteps()
         checkEvolution()
         BackgroundTaskManager.shared.scheduleNextRefresh()
-        NotificationManager.shared.requestAuthorization()
-        Task { await fetchHeartRate() }
 
         // Wire up ShakeManager callback and start monitoring
         ShakeManager.shared.onShakeDetected = { [weak self] in
@@ -112,13 +110,20 @@ final class PetViewModel: ObservableObject {
 
     // MARK: - HealthKit
     func fetchHealthKitSteps() {
+        let petID = pet.id
         Task {
-            await HealthKitManager.shared.requestAuthorization()
+            guard await ActivityManager.shared.requestAuthorization() else { return }
+            let sampled = Date()
             let steps = await healthKit.fetchTodaySteps()
-            checkForEncounter(newSteps: steps, previousSteps: previousSteps)
-            previousSteps = steps
-            pet.applyStepGain(steps)
+            guard pet.id == petID, Calendar.current.isDateInToday(sampled) else { return }
+            syncFromStore()
+            let delta = pet.applyStepGain(steps, at: sampled)
+            if delta > 0 {
+                checkForEncounter(newSteps: steps, previousSteps: steps - delta)
+                save()
+            }
             checkEvolution()
+            await fetchHeartRate()
         }
     }
 
@@ -128,10 +133,8 @@ final class PetViewModel: ObservableObject {
 
     // MARK: - Walk encounter
     private func checkForEncounter(newSteps: Int, previousSteps: Int) {
-        let stepDelta = newSteps - previousSteps
-        guard stepDelta > 100 else { return }
-
-        let rolls = stepDelta / 100
+        let rolls = newSteps / 100 - previousSteps / 100
+        guard rolls > 0, !pet.isEgg, !pet.isEvolutionEgg, !hasEncounter else { return }
         for _ in 0..<rolls {
             if Double.random(in: 0..<1) < 0.15 {
                 encounterType = Double.random(in: 0..<1) < 0.5 ? .item : .battle
@@ -388,7 +391,6 @@ final class PetViewModel: ObservableObject {
         isEvolving = false
         shakeProgress = 0
         hasEncounter = false
-        previousSteps = 0
         ShakeManager.shared.startMonitoring()
         save()
     }

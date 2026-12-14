@@ -20,6 +20,7 @@ let package = Package(
                 "FoodInventory.swift",
                 "Item.swift",
                 "RingRally.swift",
+                "SleepWindow.swift",
                 "Species.swift",
                 "VirtualPet.swift",
             ]

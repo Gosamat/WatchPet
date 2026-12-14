@@ -55,31 +55,40 @@ final class ActivityManager: ObservableObject {
     @Published private(set) var sleepHours: Double? = nil
 
     private let store = HKHealthStore()
-    private var authorized = false
+    private var authorization: Task<Bool, Never>?
 
     private init() {}
 
     var available: Bool { HKHealthStore.isHealthDataAvailable() }
 
-    func requestAuthorization() async {
-        guard available, !authorized else { return }
-        authorized = true
-        do {
-            try await store.requestAuthorization(toShare: HealthTypes.share, read: HealthTypes.read)
-        } catch {
-            print("[ActivityManager] Auth error: \(error)")
+    @discardableResult
+    func requestAuthorization() async -> Bool {
+        guard available else { return false }
+        if let authorization { return await authorization.value }
+        let request = Task { [store] in
+            do {
+                try await store.requestAuthorization(toShare: HealthTypes.share, read: HealthTypes.read)
+                return true
+            } catch {
+                print("[ActivityManager] Auth error: \(error)")
+                return false
+            }
         }
+        authorization = request
+        let completed = await request.value
+        if !completed { authorization = nil }
+        return completed
     }
 
     func refresh() async {
-        guard available else { return }
-        await requestAuthorization()
+        guard await requestAuthorization() else { return }
         let started = Date()
         let result = await fetchRings()
+        let sleep = await fetchSleepHours()
         guard Calendar.current.isDateInToday(started) else { return }
         ringsDate = started
         rings = result
-        sleepHours = await fetchSleepHours()
+        sleepHours = sleep
     }
 
     // MARK: Rings
@@ -115,15 +124,17 @@ final class ActivityManager: ObservableObject {
         let cal = Calendar.current
         let startOfToday = cal.startOfDay(for: Date())
         guard let from = cal.date(byAdding: .hour, value: -6, to: startOfToday) else { return nil }
-        let predicate = HKQuery.predicateForSamples(withStart: from, end: Date())
+        let until = Date()
+        let predicate = HKQuery.predicateForSamples(withStart: from, end: until)
         let asleep = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map { $0.rawValue })
 
         return await withCheckedContinuation { (continuation: CheckedContinuation<Double?, Never>) in
             let query = HKSampleQuery(sampleType: type, predicate: predicate,
                                       limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
-                let seconds = (samples as? [HKCategorySample] ?? [])
+                let intervals = (samples as? [HKCategorySample] ?? [])
                     .filter { asleep.contains($0.value) }
-                    .reduce(0.0) { $0 + $1.endDate.timeIntervalSince($1.startDate) }
+                    .map { DateInterval(start: $0.startDate, end: $0.endDate) }
+                let seconds = SleepWindow.duration(intervals, within: DateInterval(start: from, end: until))
                 continuation.resume(returning: seconds > 0 ? seconds / 3600 : nil)
             }
             store.execute(query)
