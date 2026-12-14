@@ -1,8 +1,10 @@
-# Pixel reliefs
+# TOKIBOO pixel reliefs
 
 Two studio sheets: [starters](starters.png) and [showcase](showcase.png).
 Posters: [Hatch Day](hatch-day.png) and [one fire path](fire-line.png).
-Marketing illustrations, not screenshots. No final wordmark baked in.
+Internal marketing illustrations, not screenshots. Hold publication for
+[name clearance](../NAMING.md). Labels read `PET_DISPLAY_NAME` from
+`Config/Brand.xcconfig` on regeneration. Sparky icons stay text-free at watch size.
 
 Open any matching `src/*.blend` in Blender 3.6 and render the active camera.
 Meshes and materials are embedded. To regenerate from the current game art,
