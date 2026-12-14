@@ -23,9 +23,10 @@ enum PetActions {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    extension Notification.Name {
-        static let externalPetCare = Notification.Name("externalPetCare")
-    }
+}
+
+extension Notification.Name {
+    static let externalPetCare = Notification.Name("externalPetCare")
 }
 
 // MARK: - Intents

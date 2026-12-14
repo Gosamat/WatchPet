@@ -5,7 +5,7 @@ import Combine
 // MARK: - NotificationManager
 // Handles local notifications on the Watch:
 //   • "New Discovery!" when a species is first seen
-//   • Care reminders (hunger / happiness low)
+//   • Opt-in evening check-ins
 //   • Evolution ready alert
 @MainActor
 final class NotificationManager: NSObject, ObservableObject, UNUserNotificationCenterDelegate {

@@ -45,6 +45,7 @@ targets:
       - path: WatchPet WatchKit App
         excludes: [Complication]
       - WatchPet WatchKit App/Complication/PetIntents.swift
+      - WatchPet iOS/Models/PetSnapshot.swift
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: $(PHONE_ID).watchkitapp
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

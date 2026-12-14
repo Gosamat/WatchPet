@@ -12,6 +12,7 @@ final class PhoneConnectivityManager: NSObject, ObservableObject {
     @Published var petSnapshot: PetSnapshot? = nil
     @Published var isWatchReachable: Bool = false
     @Published var lastSyncDate: Date? = nil
+    @Published private(set) var syncError: String?
 
     private override init() {
         super.init()
@@ -20,23 +21,18 @@ final class PhoneConnectivityManager: NSObject, ObservableObject {
         WCSession.default.activate()
     }
 
-    // MARK: - Send action to Watch (e.g., after IAP)
-    func sendAction(_ action: String, payload: [String: Any] = [:]) {
-        var message: [String: Any] = ["action": action]
-        message.merge(payload) { _, new in new }
-
-        if WCSession.default.isReachable {
-            WCSession.default.sendMessage(message, replyHandler: nil)
-        } else {
-            try? WCSession.default.updateApplicationContext(message)
-        }
-    }
-
-    // MARK: - Decode helper
-    private func decodePet(from data: Data) {
-        if let snapshot = try? JSONDecoder().decode(PetSnapshot.self, from: data) {
-            self.petSnapshot = snapshot
-            self.lastSyncDate = Date()
+    nonisolated private func receive(_ payload: [String: Any]) {
+        guard let data = payload["pet"] as? Data, let sent = payload["timestamp"] as? Double else { return }
+        Task { @MainActor in
+            let date = Date(timeIntervalSince1970: sent)
+            guard date > (lastSyncDate ?? .distantPast) else { return }
+            do {
+                petSnapshot = try JSONDecoder().decode(PetSnapshot.self, from: data)
+                lastSyncDate = date
+                syncError = nil
+            } catch {
+                syncError = "Could not read the latest pet update. Check both app versions."
+            }
         }
     }
 }
@@ -49,7 +45,9 @@ extension PhoneConnectivityManager: WCSessionDelegate {
                              error: Error?) {
         Task { @MainActor in
             self.isWatchReachable = session.isReachable
+            if error != nil { self.syncError = "Watch connection failed. Reopen both apps." }
         }
+        if activationState == .activated { receive(session.receivedApplicationContext) }
     }
 
     nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
@@ -60,19 +58,23 @@ extension PhoneConnectivityManager: WCSessionDelegate {
 
     nonisolated func session(_ session: WCSession,
                              didReceiveMessage message: [String: Any]) {
-        guard let data = message["pet"] as? Data else { return }
-        Task { @MainActor in self.decodePet(from: data) }
+        receive(message)
     }
 
     nonisolated func session(_ session: WCSession,
                              didReceiveApplicationContext applicationContext: [String: Any]) {
-        guard let data = applicationContext["pet"] as? Data else { return }
-        Task { @MainActor in self.decodePet(from: data) }
+        receive(applicationContext)
     }
 
     // Required on iOS only
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
     nonisolated func sessionDidDeactivate(_ session: WCSession) {
-        WCSession.default.activate()
+        Task { @MainActor in
+            self.petSnapshot = nil
+            self.lastSyncDate = nil
+            self.syncError = nil
+            self.isWatchReachable = false
+            WCSession.default.activate()
+        }
     }
 }
